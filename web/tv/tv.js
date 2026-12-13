@@ -509,7 +509,7 @@ function renderLobby(newP) {
         <div class="btn focusable" id="bHow" data-key="how">${ICON('help')}How to play</div>${HAS_ONLINE ? Online.lobbyButtons() : ''}
         <div class="summary">${esc(settingsSummary())}</div>
       </div>
-      <div class="credit">Quiz Night v${APP_VERSION} · created by ${CREATOR.name} · ${CREATOR.site}</div></div>`, "full");
+      <div class="credit">Quiz Night v${APP_VERSION}${webFilesVersion() === "built-in" || webFilesVersion() === "web" ? "" : "." + esc(webFilesVersion().slice(0, 6))} · created by ${CREATOR.name} · ${CREATOR.site}</div></div>`, "full");
   try { QR.draw($('#qr'), j.url, 10); } catch (e) { console.warn(e); }
   bind('#bStart', startGame); bind('#bSettings', settingsScreen); bind('#bHow', howToScreen);
   if (HAS_ONLINE) Online.bindLobby();
