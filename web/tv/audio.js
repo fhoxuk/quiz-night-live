@@ -642,5 +642,5 @@ const Sound = (() => {
     return t - start + 0.4;
   }
 
-  return { init, sfx, sting, playMusic, playMelody, stopMusic, setVolumes, duck, get ready() { return !!ctx && ctx.state === 'running'; }, get current() { return cur && cur.name; } };
+  return { init, sfx, sting, playMusic, playMelody, stopMusic, setVolumes, duck, get ready() { return !!ctx && ctx.state === 'running'; }, get current() { return cur && cur.name; }, get ctx() { return ctx; } };
 })();

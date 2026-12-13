@@ -87,7 +87,7 @@ Quiz Night v1.0, created by **Diogo Spinola**, [www.diogospinola.com](https://ww
   `{"music": {"lobby": "lobby.mp3", "think": "think.mp3"}, "sfx": {"correct": "ding.mp3"}}`.
   Music tracks: `lobby, think, tension, wheel, lightning, final, victory, menu`. Sound effects: `correct, wrong, buzz, reveal, fanfare, applause, drumroll, ...` (see `audio.js`).
   Without these files, all music and sound is synthesized live.
-- **Host voice:** the app uses the TV's Google text-to-speech. For a better voice, on the TV go to Settings → Accessibility → Text-to-speech and install or choose a high-quality English voice. You can then pick it in the game's settings.
+- **Host voice:** the host is "George", a natural neural voice (Kokoro, Apache 2.0) recorded ahead of time into small clips in `web/voice/` (about 5,000 of them: every host line, rule, question and answer, the numbers 0-999 and about 300 common first names). The game stitches clips together and uses the TV's own text-to-speech only for words it has no clip for (an unusual name, for example). To re-record after adding questions, lines or your family's names (`NAMES` in `dev/voice-studio/harvest.js`): run `javac -d dev/build dev/VoiceStudio.java && java -cp dev/build VoiceStudio .`, open `http://localhost:8095/?auto` in Edge or Chrome (it needs a graphics card, WebGPU), and wait: only missing clips are made. Opening `http://localhost:8095/` instead plays samples of every available voice. Commit and push `web/voice/` and the TV picks the clips up by itself.
 
 ## Rebuilding the APK
 
