@@ -57,6 +57,13 @@ final class WebUpdater {
         root.mkdirs();
         String a = read("active");
         if (a != null && complete(a) && !isBad(a)) { activeDir = new File(root, a); activeVersion = a; }
+        // a version that never confirmed a good start (e.g. the app crashed) stays on trial: the watchdog checks it again
+        if (activeDir != null && activeVersion.equals(read("trial"))) {
+            trial = true;
+            int starts = 1; try { starts = Integer.parseInt(read("trialStarts")) + 1; } catch (Exception ignored) { }
+            write("trialStarts", String.valueOf(starts));
+            if (starts >= 3) rollback();   // it keeps crashing before the watchdog fires: give up on it now
+        }
         applyPending();   // a version downloaded last time goes live now, on a fresh start
         log.log("web files: " + activeVersion + (trial ? " (trial)" : ""));
     }
@@ -86,6 +93,8 @@ final class WebUpdater {
         activeDir = new File(root, p);
         activeVersion = p;
         trial = true;
+        write("trial", p);
+        write("trialStarts", "0");
         log.log("switched to web files " + p);
         return true;
     }
@@ -94,6 +103,7 @@ final class WebUpdater {
     void confirm() {
         if (!trial) return;
         trial = false;
+        delete(new File(root, "trial"));
         log.log("web files " + activeVersion + " confirmed");
         cleanup();
     }
@@ -106,6 +116,7 @@ final class WebUpdater {
         if (prev != null && !prev.isEmpty() && complete(prev) && !isBad(prev)) { activeDir = new File(root, prev); activeVersion = prev; write("active", prev); }
         else { activeDir = null; activeVersion = "built-in"; delete(new File(root, "active")); }
         trial = false;
+        delete(new File(root, "trial"));
         log.log("web files " + bad + " failed to start: back to " + activeVersion);
     }
 
