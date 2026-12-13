@@ -1,0 +1,2 @@
+# Keep every file byte-for-byte: the TV app compares file fingerprints with the ones built into its APK.
+* -text

@@ -1,0 +1,36 @@
+/* Big faces: wherever the show is about a player (scoreboard, podium, hot seat, wheel) their selfie/avatar is huge. */
+.bigface, .whoav { display: grid; place-items: center; border-radius: 50%; overflow: hidden; background: var(--c, var(--plum-600)); box-shadow: 0 0 0 8px rgba(255, 247, 230, .1), 0 24px 60px rgba(4, 2, 14, .55); }
+.bigface .pav, .whoav .pav { width: 100%; height: 100%; display: block; object-fit: cover; }
+.bigface { width: 420px; height: 420px; font-size: 270px; line-height: 1; animation: popin .7s var(--ease-out) both; }
+.roundcard .bigface { margin-bottom: 6px; }
+
+/* scoreboard: the row height follows the player count, and the face fills it */
+.lbrow { height: var(--rh, 104px); }
+.lbrow .av { width: calc(var(--rh, 104px) - 14px); height: calc(var(--rh, 104px) - 14px); font-size: calc(var(--rh, 104px) * .62); border-radius: 50%; overflow: hidden; background: var(--c); flex: none; box-shadow: 0 0 0 4px rgba(255, 247, 230, .12); }
+.lbrow .av img, .lbrow .av .pav { width: 100%; height: 100%; }
+.lbrow { font-size: clamp(44px, calc(var(--rh, 104px) * .34), 76px); gap: 34px; }
+.lbrow .rk { width: calc(var(--rh, 104px) * .5); font-size: calc(var(--rh, 104px) * .4); }
+
+/* podium: the winner's face is enormous */
+.podium h1 { font-size: 76px; margin-top: 0; margin-bottom: 16px; }
+.stand { width: 420px; }
+.stand .av { width: 260px; height: 260px; font-size: 170px; }
+.stand.p1 { width: 520px; }
+.stand.p1 .av { width: 350px; height: 350px; font-size: 236px; box-shadow: 0 0 0 10px var(--bulb), 0 0 90px rgba(255, 190, 70, .55); }
+.stand .nm { font-size: 56px; margin-top: 12px; }
+.stand.p1 .nm { font-size: 68px; }
+.stand .sc { font-size: 44px; margin-bottom: 10px; }
+.stand .block { font-size: 90px; padding-top: 12px; }
+.stand.p1 .block { height: 190px; }
+.stand.p2 .block { height: 130px; }
+.stand.p3 .block { height: 90px; }
+.stands { gap: 26px; }
+
+/* wheel: whose spin is it */
+.wheelside .who { display: flex; flex-direction: column; align-items: center; gap: 18px; font-size: 64px; }
+.wheelside .who .whoav { width: 300px; height: 300px; font-size: 190px; }
+
+/* hot seat: the player in the seat */
+.hotseat .qhead { height: 130px; }
+.hsplayer .av { width: 124px; height: 124px; font-size: 84px; }
+.hsplayer .nm { font-size: 60px; }

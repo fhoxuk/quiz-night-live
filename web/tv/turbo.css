@@ -1,0 +1,27 @@
+/* Turbo Race (TV). Uses the Studio Marquee tokens from marquee.css. */
+.turbo { --f: 1; height: 100%; display: flex; flex-direction: column; }
+.turbo.few { --f: 1.4; }
+.rlanes { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: center; gap: 14px; padding-bottom: 10px; }
+.rlane { display: grid; grid-template-columns: 250px 1fr 120px; align-items: center; gap: 22px; }
+.rwho { font: 800 calc(40px * var(--f)) / 1.1 var(--display); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: right; }
+.rrank { font: 800 50px/1 var(--display); color: var(--bulb); text-align: center; }
+.rlane.lead .rrank { text-shadow: 0 0 24px rgba(255, 190, 70, .6); }
+.rroad { position: relative; height: calc(104px * var(--f)); border-radius: 22px; background: linear-gradient(180deg, #241a3d, #1a1230); border: 2px solid var(--line-2); overflow: hidden; }
+.rline { position: absolute; left: 0; right: 0; top: 50%; height: 4px; margin-top: -2px; background: repeating-linear-gradient(90deg, rgba(255, 247, 230, .35) 0 34px, transparent 34px 68px); }
+.rfinish { position: absolute; right: 0; top: 0; bottom: 0; width: 34px; background: conic-gradient(#fff7e6 25%, #12082a 0 50%, #fff7e6 0 75%, #12082a 0) 0 0 / 17px 17px; }
+.rcar { position: absolute; left: 0; top: calc(14px * var(--f)); width: calc(190px * var(--f)); height: calc(76px * var(--f)); will-change: transform; transition: transform .06s linear; }
+.rbody { position: absolute; left: 0; top: calc(14px * var(--f)); width: calc(190px * var(--f)); height: calc(62px * var(--f)); overflow: visible; }
+.rshell { fill: var(--c); stroke: rgba(18, 8, 42, .55); stroke-width: 3; }
+.rfin { fill: var(--c); filter: brightness(.8); }
+.rstripe { stroke: rgba(255, 247, 230, .7); stroke-width: 5; fill: none; stroke-linecap: round; }
+.rwheel { fill: #12082a; stroke: #d9d3e6; stroke-width: 4; }
+.rhub { fill: #d9d3e6; }
+.rdriver { position: absolute; left: calc(76px * var(--f)); top: calc(-8px * var(--f)); width: calc(58px * var(--f)); height: calc(58px * var(--f)); border-radius: 50%; overflow: hidden; display: grid; place-items: center; font-size: calc(28px * var(--f)); background: var(--c); border: 3px solid #fff7e6; z-index: 2; }
+.rdriver .pav { width: 100%; height: 100%; }
+.rflame { position: absolute; left: calc(-46px * var(--f)); top: calc(38px * var(--f)); width: calc(60px * var(--f)); height: calc(24px * var(--f)); border-radius: 50% 0 0 50%; background: linear-gradient(90deg, transparent, #ff7a2f, #ffd35a); opacity: 0; filter: blur(2px); }
+.rcar.boost .rflame, .rcar.fast .rflame { opacity: 1; }
+.rcar.boost { animation: rboost .5s var(--ease-out); }
+@keyframes rboost { 30% { filter: brightness(1.5); } }
+.rcar.stall { animation: rstall .5s ease-out; }
+@keyframes rstall { 20% { filter: grayscale(.9) brightness(.7); } }
+.turbo .qcount { font-size: 40px; font-weight: 800; color: var(--ink); }

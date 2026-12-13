@@ -1,0 +1,4 @@
+/* Quiz Night Live type: Bricolage Grotesque (headlines, scores, letters) + Figtree (everything else).
+   Both are variable fonts under the SIL Open Font License 1.1 (see fonts/OFL.txt), served from the app so they work offline. */
+@font-face { font-family: 'Bricolage Grotesque'; font-style: normal; font-weight: 200 800; font-stretch: 75% 100%; font-display: swap; src: url(bricolage.woff2) format('woff2'); }
+@font-face { font-family: 'Figtree'; font-style: normal; font-weight: 300 900; font-display: swap; src: url(figtree.woff2) format('woff2'); }

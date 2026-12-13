@@ -1,0 +1,11 @@
+# Render blueprint: the online-play relay (rooms, public games, the web version of the game).
+# Free plan: no card needed; it sleeps after ~15 minutes without visitors and takes about a minute to wake.
+services:
+  - type: web
+    name: quiz-night-live
+    runtime: docker
+    plan: free
+    region: frankfurt
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /healthz
+    autoDeploy: true

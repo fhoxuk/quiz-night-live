@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quiz Night Live</title>
+<link rel="icon" href="../img/icon.png">
+<link rel="apple-touch-icon" href="../img/icon.png">
+<link rel="stylesheet" href="../fonts/fonts.css">
+<link rel="stylesheet" href="tv.css">
+<link rel="stylesheet" href="marquee.css">
+<link rel="stylesheet" href="hangman.css">
+<link rel="stylesheet" href="bigfaces.css">
+<link rel="stylesheet" href="turbo.css">
+</head>
+<body>
+<div id="stage">
+  <div id="bg">
+    <div class="beam b1"></div><div class="beam b2"></div><div class="beam b3"></div><div class="beam b4"></div>
+    <div class="floor"></div>
+    <div class="dots"></div>
+  </div>
+  <div id="main" class="main"></div>
+  <div id="scorebar"></div>
+  <div id="banner"></div>
+  <canvas id="fx" width="1920" height="1080"></canvas>
+  <div id="overlay"></div>
+  <div id="toast"></div>
+</div>
+<script src="../shared/questions-more.js"></script>
+<script src="../shared/questions.js"></script>
+<script src="../shared/hangman-words.js"></script>
+<script src="qr.js"></script>
+<script src="audio.js"></script>
+<script src="voice.js"></script>
+<script src="../shared/icons.js"></script>
+<script src="host.js"></script>
+<script>if (!window.Native) document.write('<script src="online.js"><\/script>'); // web version only (online play), never in the TV app</script>
+<script src="tv.js"></script>
+<script src="turbo.js"></script>
+</body>
+</html>

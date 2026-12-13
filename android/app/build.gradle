@@ -1,0 +1,33 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'live.quiznight.tv'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId 'live.quiznight.tv'
+        minSdk 21
+        targetSdk 34
+        versionCode 5
+        versionName '1.1'
+    }
+
+    sourceSets {
+        // The web game (TV screen + phone buzzer pages) is bundled straight from ../../web
+        main { assets.srcDirs = ['../../web'] }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig signingConfigs.debug
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
+    }
+}

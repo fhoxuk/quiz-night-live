@@ -1,0 +1,20 @@
+/* Hangman keyboard (phone). Uses the Studio Marquee tokens from marquee.css. */
+.hmphone { flex: 1; display: flex; flex-direction: column; gap: 14px; min-height: 0; }
+.hmtop { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.hmcat { font-weight: 800; font-size: 15px; color: var(--ink-2); letter-spacing: .02em; }
+.hmlives { display: flex; gap: 6px; }
+.hmlives i { width: 14px; height: 14px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 0 2px rgba(47, 213, 139, .25); transition: background .3s, transform .3s; }
+.hmlives i.lost { background: var(--plum-600); box-shadow: none; transform: scale(.7); }
+.hmmask { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; padding: 14px 8px; background: var(--plum-800); border: 1px solid var(--line); border-radius: 18px; }
+.hmmask span { width: 28px; height: 38px; border-bottom: 4px solid var(--bulb); display: grid; place-items: end center; font: 800 26px/1 var(--display); text-transform: uppercase; }
+.hmmask span:not(.on) { color: transparent; }
+.hmpad { flex: 1; display: flex; flex-direction: column; gap: 8px; min-height: 0; justify-content: flex-end; }
+.hmrow { display: flex; gap: 6px; justify-content: center; flex: 1; max-height: 74px; }
+.hmkey { flex: 1; max-width: 52px; border: 0; border-radius: 14px; background: var(--plum-600); color: var(--ink); font: 800 24px/1 var(--display); box-shadow: 0 4px 0 rgba(4, 2, 14, .4), inset 0 1px 0 rgba(255, 247, 230, .1); touch-action: manipulation; transition: transform .1s, opacity .2s; }
+.hmkey:active { transform: translateY(3px); box-shadow: 0 1px 0 rgba(4, 2, 14, .4); }
+.hmkey.ok { background: var(--ok); color: #062a1a; box-shadow: none; }
+.hmkey.bad { background: transparent; color: var(--bad); box-shadow: inset 0 0 0 2px rgba(255, 79, 94, .4); text-decoration: line-through; }
+.hmkey.sent { opacity: .5; }
+.hmkey:disabled { opacity: .55; }
+.hmpad.cool .hmkey:not(:disabled) { opacity: .4; }
+@media (orientation: landscape) and (max-height: 520px) { .hmphone { gap: 8px; } .hmmask span { width: 22px; height: 28px; font-size: 20px; } .hmrow { max-height: 44px; } .hmkey { font-size: 18px; max-width: 44px; } }

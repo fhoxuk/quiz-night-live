@@ -1,0 +1,6 @@
+android
+art
+tools
+dev
+*.apk
+server/build
