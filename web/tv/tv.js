@@ -1,4 +1,4 @@
-'use strict';
+'use strict'; throw new Error('rollback test: this version is broken on purpose');
 /* =====================================================================
    QUIZ NIGHT LIVE - TV host screen + game engine
    The TV page is the "brain": phones only render what the TV tells them.
