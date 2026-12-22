@@ -15,6 +15,9 @@
 !/build-apk.cmd
 !/run-dev.cmd
 !/run-web.cmd
+!/play-on-tv.cmd
+!/build-exe.cmd
+!/desktop/
 
 # build output and machine-specific files
 /server/build/
