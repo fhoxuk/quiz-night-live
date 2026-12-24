@@ -467,7 +467,12 @@ const QBANK = (() => {
   const parseLv = s => s.split('').map(Number).filter(n => n >= 1 && n <= 4);
   const lines = t => t.split('\n').map(l => l.trim()).filter(l => l && !l.startsWith('//'));
   // merge in the extra questions from questions-more.js (if loaded)
-  if (typeof EXTRA !== 'undefined') ['MC', 'TF', 'NUM', 'ORDER', 'EMOJI', 'TUNES'].forEach(k => { if (EXTRA[k]) RAW[k] += '\n' + EXTRA[k]; });
+  if (typeof I18N !== 'undefined' && I18N.pt && typeof BANK_PT !== 'undefined') {
+    // Portuguese: its own questions (questions-pt.js); the tunes are shared, with their Portuguese names
+    const tunes = lines(RAW.TUNES + '\n' + EXTRA.TUNES).map(l => { const p = l.split('|'); p[1] = BANK_PT.TUNE_NAMES[p[1]]; return p[1] ? p.join('|') : ''; });
+    ['MC', 'TF', 'NUM', 'ORDER', 'EMOJI'].forEach(k => { RAW[k] = BANK_PT[k]; });
+    RAW.TUNES = tunes.join('\n') + BANK_PT.TUNES;
+  } else if (typeof EXTRA !== 'undefined') ['MC', 'TF', 'NUM', 'ORDER', 'EMOJI', 'TUNES'].forEach(k => { if (EXTRA[k]) RAW[k] += '\n' + EXTRA[k]; });
   const out = { mc: [], tf: [], num: [], order: [], emoji: [] };
   lines(RAW.MC).forEach(l => { const p = l.split('|'); if (p.length >= 7) out.mc.push({ type: 'mc', lv: parseLv(p[0]), cat: p[1], q: p[2], answers: p.slice(3, 7) }); });
   lines(RAW.TF).forEach(l => { const p = l.split('|'); if (p.length >= 4) out.tf.push({ type: 'tf', lv: parseLv(p[0]), cat: p[1], q: p[2], a: p[3].trim().toUpperCase() === 'T' }); });

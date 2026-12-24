@@ -27,9 +27,12 @@
   <div id="overlay"></div>
   <div id="toast"></div>
 </div>
-<script src="../shared/questions-more.js"></script>
-<script src="../shared/questions.js"></script>
+<script src="../shared/pt-text.js"></script>
+<script src="../shared/i18n.js"></script>
 <script src="../shared/hangman-words.js"></script>
+<script src="../shared/questions-more.js"></script>
+<script>if (I18N.pt) document.write('<script src="../shared/questions-pt.js"><\/script><script src="host-pt.js"><\/script>');</script>
+<script src="../shared/questions.js"></script>
 <script src="qr.js"></script>
 <script src="audio.js"></script>
 <script src="voice.js"></script>

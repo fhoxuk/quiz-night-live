@@ -658,3 +658,5 @@ html:not(.lite), html:not(.lite) body { background: radial-gradient(ellipse at 5
 #fsbtn { font-size: 22px !important; }
 html.hostpanel #webtools { right: auto; left: max(8px, env(safe-area-inset-left)); }
 @media (max-width: 600px), (max-height: 420px) { #menubtn span { display: none; } }
+
+html[lang="pt-PT"] .slot.removing::after { content: 'Carrega em OK outra vez para remover'; }

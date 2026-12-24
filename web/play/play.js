@@ -3,7 +3,7 @@
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const fmt = n => Math.round(n).toLocaleString('en-GB');
+const fmt = n => Math.round(n).toLocaleString(I18N.locale);
 const LETTERS = ['A', 'B', 'C', 'D'];
 const AVATARS = ['😀', '😎', '🤓', '🥳', '🤠', '👻', '🤖', '👽', '🦄', '🐶', '🐱', '🦊', '🐼', '🐸', '🐵', '🦁', '🐯', '🐨', '🐷', '🐙', '🦖', '🐝', '⭐', '🍕'];
 const COLORS = { red: '#ff4d6d', orange: '#ff9f1c', yellow: '#ffd60a', green: '#38d66b', teal: '#22d3ee', blue: '#4d7cff', purple: '#b55cff', pink: '#ff6ec7' };
@@ -52,7 +52,7 @@ function send(o) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(o)); }
 
 function onMsg(m) {
   if (typeof PlayOnline !== 'undefined' && PlayOnline.msg(m)) return; // online play: mirror, sound, chat
-  if (m.t === 'view') { if (m.me) setMe(m.me); render(m.screen, m.data || {}); }
+  if (m.t === 'view') { if (m.lang) I18N.set(m.lang); if (m.me) setMe(m.me); render(m.screen, m.data || {}); }
   else if (m.t === 'me') setMe(m.me);
   else if (m.t === 'paused') $('#pause').classList.toggle('hide', !m.on);
   else if (m.t === 'notv') render('notv', {});

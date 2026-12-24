@@ -7,12 +7,20 @@ const Voice = (() => {
   let seq = 0, enabled = true, browserVoice = null, rate = 1.0, pitch = 1.0;
   const hasNative = () => typeof window.Native !== 'undefined' && Native.speak;
 
+  // Portuguese has no recorded clips: the TV's (or browser's) own European Portuguese voice reads everything
+  const isPT = () => typeof I18N !== 'undefined' && I18N.pt;
+  const ours = v => (isPT() ? /^pt[-_]PT/i : /^en/i).test(v.lang);
+  if (hasNative() && Native.setLanguage) Native.setLanguage(isPT() ? 'pt' : 'en');
+  // an older TV app only has English voices: better silent (with captions) than Portuguese read by an English voice
+  const mute = () => isPT() && hasNative() && !Native.setLanguage;
+
   function pickBrowserVoice(preferred) {
     if (!window.speechSynthesis) return;
-    const vs = speechSynthesis.getVoices().filter(v => /^en/i.test(v.lang));
+    const vs = speechSynthesis.getVoices().filter(ours);
+    browserVoice = null;
     if (!vs.length) return;
     const score = v => (preferred && v.name === preferred ? 1000 : 0) + (/natural|neural|online/i.test(v.name) ? 60 : 0) +
-      (/en-GB/i.test(v.lang) ? 30 : /en-US/i.test(v.lang) ? 20 : 0) + (/google/i.test(v.name) ? 15 : 0) + (/male/i.test(v.name) ? 3 : 0);
+      (/en-GB/i.test(v.lang) ? 30 : /en-US/i.test(v.lang) ? 20 : 0) + (/google/i.test(v.name) ? 15 : 0) + (/male/i.test(v.name) ? 3 : 0) + (/duarte/i.test(v.name) ? 5 : 0); // Duarte: Edge's natural pt-PT man
     browserVoice = vs.sort((a, b) => score(b) - score(a))[0];
   }
   if (window.speechSynthesis) {
@@ -22,7 +30,7 @@ const Voice = (() => {
 
   function list() {
     if (hasNative()) { try { return JSON.parse(Native.voices()).map(v => v.name); } catch (e) { return []; } }
-    if (window.speechSynthesis) return speechSynthesis.getVoices().filter(v => /^en/i.test(v.lang)).map(v => v.name);
+    if (window.speechSynthesis) return speechSynthesis.getVoices().filter(ours).map(v => v.name);
     return [];
   }
   function setVoice(name) {
@@ -61,7 +69,7 @@ const Voice = (() => {
 
     // Cuts a line into recorded clips (longest match first) and gaps for the TV voice. null = no clips worth using.
     function plan(text) {
-      if (!keys || !audio()) return null;
+      if (isPT() || !keys || !audio()) return null;
       const w = norm(text).split(' ').filter(Boolean);
       if (!w.length) return null;
       const segs = [];
@@ -123,7 +131,7 @@ const Voice = (() => {
   function sentences(text) {
     const out = [], re = /([.!?…]+["')]*)\s+/g; let last = 0, m;
     while ((m = re.exec(text))) {
-      if (m[1] === '.' && /\b(Mr|Mrs|Ms|Dr|St|Mt|vs|No|etc)$/i.test(text.slice(last, m.index))) continue;
+      if (m[1] === '.' && /\b(Mr|Mrs|Ms|Dr|St|Mt|vs|No|etc|D)$/i.test(text.slice(last, m.index))) continue;
       out.push(text.slice(last, m.index + m[1].length)); last = re.lastIndex;
     }
     if (last < text.length) out.push(text.slice(last));
@@ -151,9 +159,11 @@ const Voice = (() => {
   }
   // speaks text with the TV voice; resolves when it is done (or after a safety timeout)
   function speakTts(text, opts, flat) {
-    const r = (opts.rate || 1) * rate, est = 900 + text.length * 62 / r;
+    const r = (opts.rate || 1) * rate, est = 900 + text.length * (isPT() ? 85 : 62) / r;
     const id = 'p' + (++seq);
-    const ph = flat ? [{ text, rate: 1, pitch: 1 }] : phrases(text);
+    // Edge's natural voices already have good intonation: give them the whole line
+    const natural = !hasNative() && browserVoice && /natural/i.test(browserVoice.name);
+    const ph = flat || natural ? [{ text, rate: 1, pitch: 1 }] : phrases(text);
     return new Promise(resolve => {
       const done = () => { if (parts.has(id)) { parts.delete(id); resolve(); } };
       parts.set(id, done);
@@ -166,7 +176,7 @@ const Voice = (() => {
           else if (window.speechSynthesis) {
             const u = new SpeechSynthesisUtterance(p.text);
             if (browserVoice) u.voice = browserVoice;
-            u.lang = browserVoice ? browserVoice.lang : 'en-GB';
+            u.lang = browserVoice ? browserVoice.lang : isPT() ? 'pt-PT' : 'en-GB';
             u.rate = pr; u.pitch = pp;
             if (last) { u.onend = done; u.onerror = done; }
             speechSynthesis.speak(u);
@@ -178,7 +188,7 @@ const Voice = (() => {
 
   function say(text, opts = {}) {
     text = clean(text);
-    if (!enabled || !text) return new Promise(r => setTimeout(r, (opts.silentMs != null ? opts.silentMs : Math.min(2600, 500 + text.length * 25)) / (window.QNL_SPEED || 1)));
+    if (!enabled || !text || mute()) return new Promise(r => setTimeout(r, (opts.silentMs != null ? opts.silentMs : Math.min(2600, 500 + text.length * 25)) / (window.QNL_SPEED || 1)));
     const id = 'v' + (++seq);
     if (window.Sound) Sound.duck(true);
     const plan = Clips.plan(text);

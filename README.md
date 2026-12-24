@@ -2,6 +2,10 @@
 
 A TV game show for 1-6 players. The **Google TV app** is the host screen and the brain of the game, and everyone uses their **own phone or tablet as a buzzer**. iPhone, iPad and Android all work in the normal browser, with nothing to install.
 
+## Languages
+
+The game speaks English and Portuguese (Portugal). Change it on the TV screen in **Settings → Language**; the phones follow by themselves. Portuguese has its own questions (`web/shared/questions-pt.js`), host lines (`web/tv/host-pt.js`) and screen text (`web/shared/pt-text.js`, one `English => Português` per line). Text missing from that list stays in English. The Portuguese host uses the device's own pt-PT voice: Duarte or Raquel (natural, needs internet) in Edge, Google's HD voices on the TV (app 1.2 or newer).
+
 ## Which TVs it works on
 
 `QuizNightLive.apk` (version 1.0, about 1 MB) works on any Android TV, Google TV or Fire TV running **Android 5.0 or newer**, on any processor, over Wi-Fi or Ethernet. It also runs on Android tablets. For the best results keep **Android System WebView** up to date (it updates through the Play Store), and for the host voice the TV needs a text-to-speech engine (Google TTS is built into Android TV and Google TV).

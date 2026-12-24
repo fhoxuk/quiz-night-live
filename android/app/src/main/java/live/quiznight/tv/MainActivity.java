@@ -130,14 +130,19 @@ public class MainActivity extends Activity {
                 | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY | View.SYSTEM_UI_FLAG_LAYOUT_STABLE);
     }
 
+    private String voiceLang = "en";   // "en" or "pt" (European Portuguese), chosen in the game's Settings
+
     private void pickVoices(String preferredName) {
+        final boolean pt = "pt".equals(voiceLang);
+        final Locale fallback = pt ? new Locale("pt", "PT") : Locale.UK;
         try {
             englishVoices.clear();
             Set<Voice> voices = tts.getVoices();
             if (voices != null) {
                 for (Voice v : voices) {
                     Locale l = v.getLocale();
-                    if (l != null && "en".equals(l.getLanguage()) && v.getName().contains("-x-")
+                    if (l != null && voiceLang.equals(l.getLanguage()) && v.getName().contains("-x-")
+                            && (!pt || "PT".equals(l.getCountry()))   // Portugal, not Brazil
                             && !v.getFeatures().contains(TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED)) {
                         englishVoices.add(v);
                     }
@@ -159,10 +164,10 @@ public class MainActivity extends Activity {
             for (Voice v : englishVoices) Log.i(TAG, "voice " + v.getName() + " q=" + v.getQuality() + " net=" + v.isNetworkConnectionRequired() + " feat=" + v.getFeatures());
             Log.i(TAG, "voice chosen: " + (best == null ? "none" : best.getName()));
             if (best != null) tts.setVoice(best);
-            else tts.setLanguage(Locale.UK);
+            else tts.setLanguage(fallback);
         } catch (Exception e) {
             Log.w(TAG, "voice selection failed", e);
-            tts.setLanguage(Locale.UK);
+            tts.setLanguage(fallback);
         }
     }
 
@@ -224,6 +229,11 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface public void setVoice(String name) {
             runOnUiThread(() -> { if (ttsReady) pickVoices(name); });
+        }
+
+        /** Language of the host's voice: "en" or "pt". */
+        @JavascriptInterface public void setLanguage(String lang) {
+            runOnUiThread(() -> { voiceLang = "pt".equals(lang) ? "pt" : "en"; if (ttsReady) pickVoices(null); });
         }
 
         @JavascriptInterface public void exitApp() { runOnUiThread(MainActivity.this::finish); }

@@ -120,6 +120,10 @@ const Host = (() => {
     ['What kind of tree fits in your hand?', 'A palm tree!'],
     ['Why can\'t you give Elsa a balloon?', 'Because she\'ll let it go!'],
   ];
+  const PT = I18N.pt && typeof HOST_PT !== 'undefined' ? HOST_PT : null; // host-pt.js
+  const POOLS = PT ? Object.assign({}, P, PT.P) : P, FUNNY = PT ? PT.JOKES : JOKES;
+  // values that are game words (a topic, a colour) or decimals are put into the game's language
+  const val = (k, v) => (k === 'fav' || k === 'col' ? I18N.tr(v) : I18N.decimals(v));
   const decks = {};
   function deal(key, list) {
     let d = decks[key];
@@ -127,9 +131,9 @@ const Host = (() => {
     return list[d.pop()];
   }
   function line(key, v = {}) {
-    const list = P[key]; if (!list) return '';
-    return deal(key, list).replace(/\{(\w+)\}/g, (m, k) => (v[k] != null ? v[k] : ''));
+    const list = POOLS[key]; if (!list) return '';
+    return deal(key, list).replace(/\{(\w+)\}/g, (m, k) => (v[k] != null ? val(k, v[k]) : ''));
   }
-  function joke() { return deal('__jokes', JOKES); }
+  function joke() { return deal('__jokes', FUNNY); }
   return { line, joke };
 })();

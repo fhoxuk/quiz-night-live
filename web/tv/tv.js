@@ -10,24 +10,25 @@ const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const pick = a => a[Math.floor(Math.random() * a.length)];
 const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const fmt = n => Math.round(n).toLocaleString('en-GB');
+const fmt = n => Math.round(n).toLocaleString(I18N.locale);
 const LETTERS = ['A', 'B', 'C', 'D'];
 const COLORS = { red: '#ff4d6d', orange: '#ff9f1c', yellow: '#ffd60a', green: '#38d66b', teal: '#22d3ee', blue: '#4d7cff', purple: '#b55cff', pink: '#ff6ec7' };
 const LEVEL_NAMES = { 1: 'Little Ones (5-8)', 2: 'Kids (9-12)', 3: 'Teens (13-17)', 4: 'Adults' };
 const LEVEL_SHORT = { 1: '🧸 Little Ones', 2: '🎒 Kids', 3: '🎧 Teens', 4: '🎓 Adults' };
 const colorHex = c => COLORS[c] || '#888';
 const CAT_ICON = { gen: '🧠', ani: '🐾', sci: '🔬', space: '🚀', geo: '🌍', his: '🏛️', ent: '🎬', tech: '🎮', crazy: '🤪', mus: '🎵', spo: '⚽', food: '🍕', words: '🔤', math: '🔢' };
-const listNames = names => names.length <= 1 ? (names[0] || '') : names.slice(0, -1).join(', ') + ' and ' + names[names.length - 1];
+const listNames = names => names.length <= 1 ? (names[0] || '') : names.slice(0, -1).join(', ') + I18N.and + names[names.length - 1];
 
 // ---------------------------------------------------------------- settings
-const DEFAULTS = { age: 'mixed', maxPlayers: 6, length: 'standard', speed: 'medium', wheel: true, voice: true, readAnswers: true, music: 6, sfx: 8, voiceName: '', cats: Object.keys(CATEGORIES) };
+const DEFAULTS = { age: 'mixed', maxPlayers: 6, length: 'standard', speed: 'medium', wheel: true, voice: true, readAnswers: true, music: 6, sfx: 8, voiceName: '', voiceNamePt: '', cats: Object.keys(CATEGORIES) };
 const S = Object.assign({}, DEFAULTS, JSON.parse(localStorage.getItem('qnl_settings') || '{}'));
 // switch on categories added in later versions (settings saved earlier only list the old ones)
 if (!Array.isArray(S.catsKnown)) S.catsKnown = Object.keys(CATEGORIES).filter(k => k !== 'tech' && k !== 'crazy');
 Object.keys(CATEGORIES).forEach(k => { if (!S.catsKnown.includes(k)) { S.catsKnown.push(k); if (!S.cats.includes(k)) S.cats.push(k); } });
 if (!['slow', 'medium', 'fast'].includes(S.speed)) S.speed = ({ relaxed: 'slow', fast: 'fast' }[S.timer] || 'medium');
+const VOICE_KEY = I18N.pt ? 'voiceNamePt' : 'voiceName'; // each language remembers its own voice
 function saveSettings() { localStorage.setItem('qnl_settings', JSON.stringify(S)); applySettings(); }
-function applySettings() { Sound.setVolumes(S.music / 10, S.sfx / 10); Voice.enabled = S.voice; Voice.rate = { slow: 0.98, medium: 1.1, fast: 1.2 }[S.speed] || 1; if (S.voiceName) Voice.setVoice(S.voiceName); }
+function applySettings() { Sound.setVolumes(S.music / 10, S.sfx / 10); Voice.enabled = S.voice; Voice.rate = { slow: 0.98, medium: 1.1, fast: 1.2 }[S.speed] || 1; if (S[VOICE_KEY]) Voice.setVoice(S[VOICE_KEY]); }
 // Game speed: answer time, dramatic pauses, and whether the host reads the options aloud
 const timeFactor = () => ({ slow: 1.3, medium: 0.75, fast: 0.6 }[S.speed] || 1);
 const paceFactor = () => ({ slow: 1.2, medium: 0.6, fast: 0.4 }[S.speed] || 1);
@@ -79,8 +80,10 @@ const Caption = {
   hide(id) { setTimeout(() => { if (id === this.n && this.el) this.el.classList.remove('on'); }, 900); },
   clear() { this.n++; if (this.el) this.el.classList.remove('on'); },
 };
-async function say(text, opts) { checkAbort(); const c = Caption.show(text); try { await Voice.say(text, opts); } finally { Caption.hide(c); } checkAbort(); }
-function sayBg(text) { const c = Caption.show(text); Voice.say(text).then(() => Caption.hide(c)); } // fire and forget
+// in Portuguese the game's own lines are translated here (questions and host lines already are)
+const spoken = t => { t = I18N.tr(t); return I18N.pt && t ? t.charAt(0).toUpperCase() + t.slice(1) : t; };
+async function say(text, opts) { text = spoken(text); checkAbort(); const c = Caption.show(text); try { await Voice.say(text, opts); } finally { Caption.hide(c); } checkAbort(); }
+function sayBg(text) { text = spoken(text); const c = Caption.show(text); Voice.say(text).then(() => Caption.hide(c)); } // fire and forget
 function rest(ms) { return sleep(ms * paceFactor()); } // a pause that shrinks in fast games
 
 // ---------------------------------------------------------------- networking
@@ -102,6 +105,7 @@ const Net = {
     ws.onclose = () => { conns.clear(); players.forEach(p => { p.conn = null; p.connected = false; }); setTimeout(() => Net.connect(), 1000); };
   },
   send(ids, obj) {
+    if (obj.t === 'view') obj = Object.assign({ lang: I18N.lang }, obj); // phones follow the TV's language
     if (!this.ws || this.ws.readyState !== 1 || !ids || (Array.isArray(ids) && !ids.length)) return;
     this.ws.send((Array.isArray(ids) ? ids.join(',') : ids) + '\n' + JSON.stringify(obj));
   },
@@ -163,7 +167,7 @@ function sendJoin(connId) {
 function joinData() { return { mixed: S.age === 'mixed', taken: players.map(p => p.color), levels: LEVEL_NAMES, cats: CATEGORIES }; }
 
 // ---------------------------------------------------------------- players
-function cleanName(n) { return String(n || '').replace(/[<>]/g, '').trim().slice(0, 14) || 'Player'; }
+function cleanName(n) { return String(n || '').replace(/[<>]/g, '').trim().slice(0, 14) || I18N.tr('Player'); }
 function applyProfile(p, d) {
   p.name = cleanName(d.name);
   p.avatar = String(d.avatar || '😀').slice(0, 8);
@@ -525,7 +529,7 @@ function renderLobby(newP) {
 
 function howToScreen() {
   G.phase = 'howto';
-  setMain(`<div class="howto panel"><h2>How to play</h2><ul>
+  setMain(I18N.pt ? `<div class="howto panel">${PT_HOWTO}<div style="text-align:center;margin-top:30px"><div class="btn primary focusable" id="bBack">◀ Voltar</div></div></div>` : `<div class="howto panel"><h2>How to play</h2><ul>
     <li>Everyone joins with their own phone. Your phone is your <b>buzzer</b> and answer pad.</li>
     <li>Question rounds (Warm-Up, Buzzer Battle, Closest Wins, The Hot Seat, Name That Tune, Lightning…) take turns with <b>mini-games</b>, picked at random each game: Simon Says, Spot the Difference, Odd One Out, Tap Frenzy, Hot Potato, Stop the Clock, What's That?, Memory Line-up, Higher or Lower, Quick Draw and Quick Count.</li>
     <li>After each mini-game the player in last place <b>spins the wheel</b>: points, Jackpot, Double, Shield, Steal, Swap, Freeze… or Bankrupt! Some prizes let you <b>punish</b> a rival or make you <b>donate</b> points.</li>
@@ -542,13 +546,17 @@ const VOICE_INFO = { gba: 'woman 1', gbb: 'man 1', gbc: 'woman 2', gbd: 'man 2',
   iob: 'woman 1', iog: 'woman 2', iol: 'man 1', iom: 'man 2', sfg: 'woman 3', tpc: 'woman 4', tpd: 'man 3', tpf: 'woman 5' };
 function voiceLabel(v) {
   if (!v) return 'Automatic';
+  if (I18N.pt) { // Google's pt-PT voices have code names (pt-pt-x-sfs-network): number them instead
+    const vs = Voice.list().filter(x => /-network$/.test(x) === /-network$/.test(v)), g = /-(network|local)$/.exec(v);
+    return g ? `Voz ${vs.indexOf(v) + 1} · ${g[1] === 'network' ? 'HD' : 'Offline'}` : v.replace(/^Microsoft /, '').replace(/ Online.*| - .*/, '') + (/natural/i.test(v) ? ' · Natural' : '');
+  }
   const m = /^en-(\w+)-x-(\w+)-(network|local)$/i.exec(v);
   if (!m) return v.length > 24 ? v.slice(0, 24) + '…' : v;
   const acc = { gb: 'British', us: 'American', au: 'Australian', in: 'Indian' }[m[1].toLowerCase()] || m[1].toUpperCase();
   return `${acc} ${VOICE_INFO[m[2]] || m[2]} · ${m[3] === 'network' ? 'HD' : 'Offline'}`;
 }
 
-const APP_VERSION = '1.1';
+const APP_VERSION = '1.2';
 const webFilesVersion = () => (window.Native && Native.webVersion ? Native.webVersion() : 'web');
 const CREATOR = { name: 'Diogo Spinola', site: 'www.diogospinola.com', url: 'https://www.diogospinola.com' };
 
@@ -568,7 +576,9 @@ function settingsScreen() {
   G.phase = 'settings';
   Sound.playMusic('menu');
   const voices = Voice.list();
+  S.lang = I18N.lang;
   const rows = [
+    ['Language', 'lang', Object.keys(I18N.LANGS), v => I18N.LANGS[v]],
     ['Age group', 'age', ['mixed', '1', '2', '3', '4'], v => v === 'mixed' ? 'Mixed Family' : LEVEL_NAMES[v]],
     ['Max players', 'maxPlayers', [1, 2, 3, 4, 5, 6], v => v],
     ['Game length', 'length', ['quick', 'standard', 'marathon'], v => ({ quick: 'Quick (~20 min)', standard: 'Standard (~40 min)', marathon: 'Marathon (~65 min)' }[v])],
@@ -576,7 +586,7 @@ function settingsScreen() {
     ['Spin the Wheel', 'wheel', [true, false], v => v ? 'On' : 'Off'],
     ['Host voice', 'voice', [true, false], v => v ? 'On' : 'Off'],
     ['Read answers aloud', 'readAnswers', [true, false], v => S.speed !== 'slow' ? 'Slow games only' : v ? 'On' : 'Off'],
-    ['Voice', 'voiceName', ['', ...voices], voiceLabel],
+    ['Voice', VOICE_KEY, ['', ...voices], voiceLabel],
     ['Music volume', 'music', [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10], v => v ? v : 'Off'],
     ['Sound effects', 'sfx', [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10], v => v ? v : 'Off'],
   ];
@@ -592,8 +602,13 @@ function settingsScreen() {
       let idx = opts.findIndex(o => String(o) === String(S[key])); if (idx < 0) idx = 0;
       S[key] = opts[(idx + d + opts.length) % opts.length];
       if (key === 'maxPlayers' && players.length > S.maxPlayers) S.maxPlayers = players.length;
+      if (key === 'lang') { // the page starts again in the new language (players stay in)
+        I18N.set(S.lang, false); paint(); Voice.stop(); saveRoster();
+        try { sessionStorage.setItem('qnl_reopen', 'settings'); } catch (e) { }
+        setTimeout(() => location.reload(), 250); return;
+      }
       saveSettings(); paint();
-      if (key === 'voiceName' || key === 'voice') { Voice.stop(); if (S.voice) Voice.say('Hello! I will be your host tonight.'); }
+      if (key === VOICE_KEY || key === 'voice') { Voice.stop(); if (S.voice) Voice.say(I18N.tr('Hello! I will be your host tonight.')); }
       if (key === 'sfx') Sound.sfx('correct');
     };
     paint();
@@ -2375,7 +2390,7 @@ function drawWheel(cv, rot) {
     c.textAlign = 'right'; c.textBaseline = 'middle';
     c.fillStyle = '#fff'; c.shadowColor = 'rgba(0,0,0,.6)'; c.shadowBlur = 6; c.shadowOffsetY = 3;
     c.font = '50px sans-serif'; c.textAlign = 'center'; c.fillText(s.icon, R - 82, 2);
-    c.font = '900 30px Segoe UI, Roboto, sans-serif'; c.textAlign = 'right'; c.fillText(s.label, R - 122, 2);
+    c.font = '900 30px Segoe UI, Roboto, sans-serif'; c.textAlign = 'right'; c.fillText(I18N.tr(s.label), R - 122, 2);
     c.restore();
   }
   // pegs
@@ -2385,7 +2400,7 @@ function drawWheel(cv, rot) {
   c.save(); c.translate(R, R);
   const hg = c.createRadialGradient(-20, -20, 10, 0, 0, 110); hg.addColorStop(0, '#fff6c9'); hg.addColorStop(.6, '#ffb020'); hg.addColorStop(1, '#a35a00');
   c.beginPath(); c.arc(0, 0, 105, 0, Math.PI * 2); c.fillStyle = hg; c.fill(); c.lineWidth = 6; c.strokeStyle = '#fff'; c.stroke();
-  c.fillStyle = '#3a1d00'; c.font = '900 40px Segoe UI, Roboto, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('SPIN', 0, -12); c.font = '900 28px Segoe UI, Roboto, sans-serif'; c.fillText('★ ★ ★', 0, 26);
+  c.fillStyle = '#3a1d00'; c.font = '900 40px Segoe UI, Roboto, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(I18N.tr('SPIN'), 0, -12); c.font = '900 28px Segoe UI, Roboto, sans-serif'; c.fillText('★ ★ ★', 0, 26);
   c.restore();
 }
 function shade(hex, amt) { const n = parseInt(hex.slice(1), 16); const f = v => Math.max(0, Math.min(255, v + amt)); return `rgb(${f(n >> 16)},${f((n >> 8) & 255)},${f(n & 255)})`; }
@@ -2626,6 +2641,8 @@ applySettings();
 restoreRoster();
 Net.connect();
 bootScreen();
+// just changed language in Settings: go straight back there
+try { if (sessionStorage.getItem('qnl_reopen')) { sessionStorage.removeItem('qnl_reopen'); goLobby(); settingsScreen(); } } catch (e) { console.error(e); }
 window.addEventListener('beforeunload', () => Voice.stop());
 // expose for debugging in a desktop browser
 window.QNL = { G, S, players, startGame, abortGame };
