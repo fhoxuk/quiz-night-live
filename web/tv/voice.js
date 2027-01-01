@@ -140,7 +140,7 @@ const Voice = (() => {
     let url = 'https://quiznight.diogospinola.com/voice';
     try { url = localStorage.getItem('qnl_voice_url') || url; } catch (e) { }
     const WAIT = 1600, KEEP = 1500;
-    let on = true, misses = 0, restUntil = 0;
+    let on = true, live = false, misses = 0, restUntil = 0;   // live: the voice server has answered. Until then no line is sent anywhere (lines can hold names)
     const mem = new Map();    // line -> promise of its audio file
     // IndexedDB rather than the Cache API: the PC version runs from a plain http address, where that one is missing
     const db = new Promise(res => {
@@ -172,6 +172,7 @@ const Voice = (() => {
         const p = (async () => {
           const have = await kept(id);
           if (have) return have;
+          if (!live) throw new Error('no server');
           if (Date.now() < restUntil) throw new Error('resting');
           const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 75000);   // a sleeping server needs a minute to wake
           try {
@@ -191,7 +192,13 @@ const Voice = (() => {
       return mem.get(id);
     }
     // the free server sleeps when nobody plays: knock as soon as the game opens, so it is awake for the first line
-    setTimeout(() => { if (on && enabled) fetch(url.replace(/voice$/, 'healthz'), { mode: 'no-cors' }).catch(() => { }); }, 2500);
+    const knock = () => {
+      if (live) return;
+      const again = () => setTimeout(knock, 90000);
+      if (!on || !enabled) { again(); return; }
+      fetch(url.replace(/voice$/, 'healthz')).then(r => r.ok ? r.text() : '').then(t => { live = t.trim() === 'OK'; if (!live) again(); }).catch(again);
+    };
+    setTimeout(knock, 2500);
     const usable = text => on && text.length <= 400 && !!Clips.audio();
     return {
       /** The line's sound if it can be had in time, else null. */

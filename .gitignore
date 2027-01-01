@@ -17,6 +17,7 @@
 !/run-web.cmd
 !/play-on-tv.cmd
 !/build-exe.cmd
+!/build-pc-zip.cmd
 !/desktop/
 
 # build output and machine-specific files

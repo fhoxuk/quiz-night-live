@@ -1,0 +1,11 @@
+QUIZ NIGHT FOR WINDOWS
+
+1. Unzip the whole folder first. It will not start from inside the zip.
+2. Open "Quiz Night.cmd".
+   If Windows says it protected your PC, choose "More info", then "Run anyway".
+3. If the firewall asks, allow private networks. Phones need this to join.
+4. Scan the code on the screen with each phone. Phones and PC must be on the same Wi-Fi.
+
+To play on a TV, plug the PC in with HDMI or press Windows + K.
+
+Made by Diogo Spinola. www.diogospinola.com/quiznight

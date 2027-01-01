@@ -302,7 +302,7 @@ public class RelayServer {
 
     static void writeSimple(OutputStream out, int code, String text) throws IOException {
         byte[] b = text.getBytes(StandardCharsets.UTF_8);
-        String head = "HTTP/1.1 " + code + " " + text + "\r\nContent-Type: text/plain\r\nContent-Length: " + b.length + "\r\n\r\n";
+        String head = "HTTP/1.1 " + code + " " + text + "\r\nContent-Type: text/plain\r\nAccess-Control-Allow-Origin: *\r\nContent-Length: " + b.length + "\r\n\r\n";
         out.write(head.getBytes(StandardCharsets.UTF_8));
         out.write(b);
         out.flush();
