@@ -558,7 +558,7 @@ function voiceLabel(v) {
   return `${acc} ${VOICE_INFO[m[2]] || m[2]} · ${m[3] === 'network' ? 'HD' : 'Offline'}`;
 }
 
-const APP_VERSION = '1.5';
+const APP_VERSION = '1.6';
 const webFilesVersion = () => (window.Native && Native.webVersion ? Native.webVersion() : 'web');
 const CREATOR = { name: 'Diogo Spinola', site: 'www.diogospinola.com', url: 'https://www.diogospinola.com' };
 

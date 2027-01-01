@@ -27,7 +27,7 @@ const I18N = (() => {
         const t = /^\{(\w+)\}$/.exec(p);
         if (!t) return reEsc(p);
         names.push(t[1]);
-        return NUM_TOKENS.includes(t[1]) ? '(\\d[\\d.,\\s\\u00a0\\u202f]*?)' : ANY_TOKENS.includes(t[1]) ? '([\\s\\S]+?)' : '([^!?]+?)';
+        return NUM_TOKENS.includes(t[1]) ? '(\\d[\\d.,\\s\\u00a0\\u202f]*?)' : ANY_TOKENS.includes(t[1]) ? '([\\s\\S]+?)' : '((?:[^!?.]|\\.(?!\\s))+?)';   // a gap never runs on into the next sentence
       }).join('');
       patterns.push({ re: new RegExp('^' + src + '$'), names, pt, weight: en.replace(/\{\w+\}/g, '').length });
     });

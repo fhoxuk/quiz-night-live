@@ -1138,7 +1138,6 @@ Count the tennis balls! => Conta as bolas de ténis!
 Count the rugby balls! => Conta as bolas de râguebi!
 Count the hot dogs! => Conta os cachorros-quentes!
 Count the party poppers! => Conta os lança-confetes!
-Higher or lower? => Maior ou menor?
 You remembered the longest sequence! => Acertaste na sequência mais longa!
 You take the chequered flag! => Cortas a meta em primeiro!
 Second place! => Segundo lugar!
