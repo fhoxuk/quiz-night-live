@@ -88,7 +88,7 @@ async function roundTurbo(rounds) {
     });
     Sound.sfx('correct');
     $('#tmsg').textContent = `🏁 ${ranked[0].name} wins!`;
-    await say(`${ranked[0].name} takes the chequered flag!${ranked[1] ? ` ${ranked[1].name} is second.` : ''}`);
+    await say(`${ranked[0].name}! You take the chequered flag!${ranked[1] ? ` ${ranked[1].name}! Second place!` : ''}`);
     await rest(1500); clearStatus();
   }
 }

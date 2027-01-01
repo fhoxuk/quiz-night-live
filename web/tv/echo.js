@@ -86,7 +86,7 @@ async function roundEcho() {
     const got = award(champ, 100); setStatus(champ, 'ok', '🏆');
     players.forEach(p => view(p, 'result', { ok: p === champ, points: p === champ ? got : 0, text: p === champ ? 'Memory champion!' : `Your best: ${best.get(p)} colours`, sub: p === champ ? `${top} colours in a row!` : '' }));
     card(champ).classList.add('champ'); hub('🏆', champ.name); Sound.sfx('correct');
-    await say(`${champ.name} remembered ${top} colours in a row! What a memory!`);
+    await say(`${champ.name}! You remembered the longest sequence! What a memory!`);
   } else { Sound.sfx('sadTrombone'); await say('Nobody got them all! Brains a bit scrambled tonight?'); }
   await rest(1200); clearStatus();
 }

@@ -1,0 +1,28 @@
+# First names the host can call out. Each is recorded once, as its own language says it, and used in both games.
+# Add names with commas or new lines, then run the recorder again.
+[pt]
+Afonso, Alberto, Álvaro, Ana, André, Andreia, António, Armando, Avó, Avô, Beatriz, Benedita, Bernardo, Bianca, Bruno
+Camila, Carina, Carlos, Carminho, Carolina, Catarina, Cátia, Clara, Cláudia, Constança, Cristiano, Cristina, Daniela
+Débora, Diana, Dinis, Diogo, Domingos, Duarte, Eduarda, Eduardo, Elsa, Emília, Eva, Fábio, Fátima, Fernanda, Fernando
+Filipa, Filipe, Francisca, Francisco, Gabriel, Gabriela, Gonçalo, Graciela, Guilherme, Gustavo, Hélder, Helena, Hélio
+Henrique, Hugo, Inês, Irene, Íris, Isabel, Ivo, Jéssica, Joana, João, Joaquim, Jorge, José, Júlia, Lara, Leandro
+Leonor, Liliana, Lourenço, Lucas, Lúcia, Luís, Luisa, Lurdes, Madalena, Mãe, Mafalda, Mamã, Manuel, Manuela, Marco
+Margarida, Maria, Mariana, Mário, Marisa, Marta, Martim, Mateus, Matilde, Miguel, Mónica, Noé, Noemi, Nuno, Núria
+Olga, Pai, Papá, Patrícia, Paula, Paulo, Pedro, Pilar, Rafael, Raquel, Renato, Ricardo, Rita, Rodrigo, Rosa, Rúben
+Rui, Salomé, Salvador, Sancho, Sandra, Santiago, Sara, Sérgio, Simão, Sofia, Sónia, Susana, Tatiana, Teresa
+Teresinha, Tia, Tiago, Tio, Tomás, Tomé, Vanessa, Vasco, Vera, Vicente, Vítor, Vovó, Vovô, Xavier, Yara, Zé
+[en]
+Abi, Abigail, Adam, Aisha, Albie, Alexander, Alf, Alfie, Ali, Alice, Amelia, Amy, Andrew, Angela, Anna, Archie, Aria
+Arjun, Arthur, Aurora, Ava, Barry, Ben, Benjamin, Beth, Bob, Carl, Charlie, Charlotte, Chloe, Chris, Christopher
+Claire, Dad, Daddy, Daisy, Dan, Daniel, Dave, David, Debbie, Dylan, Edward, Elena, Elijah, Elizabeth, Ella, Ellie
+Ellis, Elsie, Emily, Emma, Esme, Ethan, Evelyn, Evie, Fatima, Felix, Finley, Florence, Fred, Freddie, Freya, Gary
+Gemma, George, Georgia, Grace, Graham, Grandad, Grandma, Grandpa, Granny, Hannah, Harper, Harry, Hazel, Helen, Henry
+Holly, Ian, Imogen, Iris, Isaac, Isabella, Isla, Issy, Ivy, Jack, Jackie, Jacob, James, Jane, Jasmine, Jasper, Jay
+Jennifer, Jessica, Jo, Joe, John, Joseph, Joshua, Jude, Julie, Kai, Karen, Kate, Katie, Keith, Kevin, Kim, Laura
+Lauren, Layla, Leah, Lee, Lenny, Leo, Lily, Linda, Lisa, Liz, Logan, Louie, Louise, Luca, Lucy, Luna, Maddie, Mark
+Martin, Mary, Mason, Matilda, Matthew, Max, Maya, Megan, Mia, Michael, Mike, Mila, Millie, Milo, Mohammed, Molly
+Muhammad, Mum, Mummy, Nana, Natalie, Neil, Nick, Nico, Nicola, Nigel, Nina, Noah, Nora, Nova, Oliver, Olivia, Omar
+Oscar, Pam, Papa, Paul, Penelope, Peter, Phoebe, Poppy, Priya, Rachel, Ray, Rebecca, Reggie, Richard, Robert, Robin
+Ronnie, Rory, Rosie, Roy, Ruby, Ryan, Sally, Sam, Samuel, Sarah, Sebastian, Sharon, Sienna, Simon, Skye, Sophia
+Sophie, Stephen, Steve, Sue, Susan, Ted, Teddy, Theo, Thomas, Tina, Toby, Tom, Tommy, Tony, Tracy, Victoria, Violet
+Wendy, William, Willow, Zara, Zoe

@@ -9,7 +9,3 @@ services:
     dockerfilePath: ./Dockerfile
     healthCheckPath: /healthz
     autoDeploy: true
-    envVars:
-      # Optional natural voice: add AZURE_SPEECH_KEY by hand in Render, under Environment (see README). Never store it here.
-      - key: AZURE_SPEECH_REGION
-        value: westeurope

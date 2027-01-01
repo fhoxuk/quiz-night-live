@@ -94,7 +94,7 @@ Quiz Night v1.0, created by **Diogo Spinola**, [www.diogospinola.com](https://ww
   Music tracks: `lobby, think, tension, wheel, lightning, final, victory, menu`. Sound effects: `correct, wrong, buzz, reveal, fanfare, applause, drumroll, ...` (see `audio.js`).
   Several files for one name take turns: `"lobby": ["a.mp3", "b.mp3"]`.
 - **Music credits:** the lobby plays shortened versions of "Lobby Time", "Funkorama", "C-Funk" and "The Show Must Be Go" by Kevin MacLeod (incompetech.com), licensed under [Creative Commons: By Attribution 4.0](https://creativecommons.org/licenses/by/4.0/). The credit on the About page has to stay. All other music and sound is synthesized live.
-- **Host voice:** one voice at a time: the online voice when its server is on, otherwise the device's own. (The recorded clips below are switched off, `USE_CLIPS` in `web/tv/voice.js`: they needed a second voice for names.) The recorded host is "George", a natural neural voice (Kokoro, Apache 2.0) recorded ahead of time into small clips in `web/voice/` (about 5,000 of them: every host line, rule, question and answer, the numbers 0-999 and about 300 common first names). The game stitches clips together and uses the TV's own text-to-speech only for words it has no clip for (an unusual name, for example). To re-record after adding questions, lines or your family's names (`NAMES` in `dev/voice-studio/harvest.js`): run `javac -d dev/build dev/VoiceStudio.java && java -cp dev/build VoiceStudio .`, open `http://localhost:8095/?auto` in Edge or Chrome (it needs a graphics card, WebGPU), and wait: only missing clips are made. Opening `http://localhost:8095/` instead plays samples of every available voice. Commit and push `web/voice/` and the TV picks the clips up by itself.
+- **Host voice:** one recorded voice for every line, question, answer and common first name. See [The host's voice](#️-the-hosts-voice) below.
 
 ## Rebuilding the APK
 
@@ -107,22 +107,17 @@ This produces `QuizNightLive.apk` in this folder (it needs JDK 17 and the Androi
 
 **Counting games:** `countGame()` in `web/tv/tv.js` fetches a tiny file from the `counters` pre-release when a game starts or finishes, and GitHub counts the downloads. Nothing about the players is sent. The totals are at www.diogospinola.com/quiznight/stats. Do not delete that release or replace its files: the counts would start again from zero.
 
-## 🎙️ The host's natural voice
+## 🎙️ The host's voice
 
-The host's lines, players' names included, are read by a Microsoft neural voice (Duarte in European Portuguese, Ryan in British English). The game asks `https://quiznight.diogospinola.com/voice` (`/voice` in `server/RelayServer.java`) for each line, and keeps it on the device so that it plays at once next time. **Settings → Natural online voice** turns it off.
+The host is one recorded voice in both languages, made once with [Chatterbox](https://github.com/resemble-ai/chatterbox) (Resemble AI, MIT licence). No service, key or monthly limit is involved.
 
+- Every recording is a whole sentence, an answer or a first name. `web/shared/spoken.js` cuts a line into recordings, so **names, answers and scores must be sentences of their own** in `host.js`, `host-pt.js` and the `say()` calls ("Sofia! You take the lead!").
+- The recordings are not in the app or in this repository. They are in the `voice` release (`voice.zip`), and `.github/workflows/pages.yml` puts them on the game's Pages site. Each screen copies its own language once (about 15 MB) and then needs no internet for them.
+- A name or line with no recording is shown but not spoken. The device's own voice (**Settings → Backup voice**) reads only when there are no recordings at all, for example with no internet the first time.
 
-A standard game is about 9,300 characters (about 16,000 as Microsoft bills it, measured in both languages), so the free 500,000 a month is about 30 games. A line that comes too late is shown but not spoken; after three in a row, or when the month is used up, the device's own voice reads everything.
-The server needs these environment variables. Without a key, `/voice` answers 503 and the game uses the backup.
+**After adding questions, lines or names**, record the new ones: see [dev/voice-maker/README.md](dev/voice-maker/README.md).
 
-| Variable | Meaning |
-|---|---|
-| `AZURE_SPEECH_KEY` | Key of an Azure AI Speech resource. Never put it in the repo or the app |
-| `AZURE_SPEECH_REGION` | Its region, `westeurope` if not set |
-| `VOICE_PT`, `VOICE_EN` | Other voices, e.g. `pt-PT-RaquelNeural`, or `name\|style` for a voice with speaking styles |
-| `VOICE_MONTHLY_CHARS` | Stops after this many characters a month (450000), counted since the server last started |
-
-Each visitor can ask for 30 new lines a minute. Lines are never logged, because they can hold children's first names. `/app` leads to the newest APK on the GitHub releases page.
+`/app` leads to the newest APK on the GitHub releases page.
 
 ## Testing on a PC without the TV
 

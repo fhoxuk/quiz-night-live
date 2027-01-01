@@ -169,7 +169,6 @@ const Online = (() => {
     if (typeof orig !== 'function') return;
     obj[name] = function (...a) {
       if (active() && (kind !== 'voice' || Voice.enabled)) {
-        if (name === 'say' && !Voice.natural) a = [a[0], Object.assign({}, a[1], { offline: true })];   // the host turned the online voice off: for everyone
         try { Net.send(viewers(), { t: 'snd', k: kind, f: name, a: JSON.parse(JSON.stringify(a)) }); } catch (e) { }
       }
       // while people are talking in voice chat this screen plays no music and quieter effects

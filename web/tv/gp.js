@@ -122,6 +122,6 @@ async function roundGrandPrix() {
     view(p, 'result', { ok: k < Math.ceil(ranked.length / 2), points: got[k] + s.won, text: k === 0 ? 'You won the race!' : `${ordinal(k + 1)} place`, sub: s.crashes ? `Coins: ${s.coins} · Crashes: ${s.crashes}` : `Coins: ${s.coins} · no crashes!` });
   });
   $('#gmsg').textContent = `🏁 ${ranked[0].name} wins!`;
-  await say(`${ranked[0].name} takes the chequered flag!${ranked[1] ? ` ${ranked[1].name} is second.` : ''}`);
+  await say(`${ranked[0].name}! You take the chequered flag!${ranked[1] ? ` ${ranked[1].name}! Second place!` : ''}`);
   await rest(1200); clearStatus();
 }
