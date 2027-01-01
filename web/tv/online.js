@@ -43,9 +43,9 @@ const Online = (() => {
   // extra lobby buttons (only on the web)
   function lobbyButtons() {
     if (!Net.room) return '';
-    return `<div class="btn focusable" id="bMode" data-key="mode">${st.on ? ICON('globe') + 'Online game' : ICON('home') + 'Local game'}</div>` +
-      (st.on ? `<div class="btn focusable" id="bPub" data-key="pub">${st.pub ? ICON('unlock') + 'Public' : ICON('lock') + 'Private'}</div>` : '') +
-      `<div class="btn focusable" id="bLink" data-key="link">${ICON('share')}Share link</div>`;
+    return `<div class="btn focusable" id="bMode" data-key="mode">${st.on ? ICON('globe') + '<span>Online game</span>' : ICON('home') + '<span>Local game</span>'}</div>` +
+      (st.on ? `<div class="btn focusable" id="bPub" data-key="pub">${st.pub ? ICON('unlock') + '<span>Public</span>' : ICON('lock') + '<span>Private</span>'}</div>` : '') +
+      `<div class="btn focusable" id="bLink" data-key="link">${ICON('share')}<span>Share link</span></div>`;
   }
   function bindLobby() {
     bind('#bMode', () => setOn(!st.on));
@@ -53,7 +53,7 @@ const Online = (() => {
     bind('#bLink', shareLink);
   }
   function joinCard(j) {
-    return `<div class="joincard panel gold online"><h2>Invite your friends</h2><canvas id="qr"></canvas>
+    return `<div class="joincard online"><h2>Invite your friends</h2><canvas id="qr"></canvas>
       <div class="hint">Send the link, or go to <b>${esc(j.host)}</b></div><div class="url roomcode">${esc(j.room)}</div></div>`;
   }
 

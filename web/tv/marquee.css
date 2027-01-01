@@ -61,22 +61,12 @@ h1, h2 { letter-spacing: -0.015em; }
 /* ---------- splash + lobby ---------- */
 .splash .press { background: var(--bulb); color: var(--plum-900); font-family: var(--text); font-weight: 800; letter-spacing: .01em; border-radius: 22px;
   box-shadow: 0 0 0 3px var(--bulb-hot), 0 0 44px rgba(255, 190, 70, .45); }
-.joincard h2 { color: var(--bulb); font-weight: 800; }
-.joincard .hint { color: var(--ink-2); opacity: 1; }
-.joincard .hint b { color: var(--ink); }
-.joincard canvas { border-radius: 20px; box-shadow: 0 0 0 6px #fff, 0 12px 30px rgba(0, 0, 0, .45); }
-.joincard .url { background: var(--plum-900); border: 2px solid var(--line); font-weight: 800; }
-.lobbyleft .joincard .url.roomcode { font-family: var(--display); font-weight: 800; letter-spacing: .16em; color: var(--bulb); background: var(--plum-900);
-  border: 2px solid rgba(255, 207, 90, .35); text-shadow: 0 0 24px rgba(255, 190, 70, .5); padding: 2px 10px 2px 28px; }
 .slot { background: linear-gradient(180deg, rgba(255, 247, 230, .07), rgba(255, 247, 230, .025)); border: 2px solid var(--line); border-radius: 30px; }
 .slot:not(.empty) { border-color: var(--c); border-color: color-mix(in srgb, var(--c) 55%, transparent); box-shadow: 0 16px 34px rgba(4, 2, 14, .35); }
 .slot.empty { color: var(--ink-3); border-style: dashed; border-color: var(--line-2); opacity: 1; font-weight: 600; }
-.slot .av, .slots .slot .av { background: var(--c); box-shadow: 0 0 0 6px rgba(255, 247, 230, .08), 0 12px 30px rgba(4, 2, 14, .45); }
-.slots .slot .nm { font-weight: 800; letter-spacing: -0.01em; }
-.slot .lv, .slots .slot .lv { color: var(--ink-2); opacity: 1; font-weight: 600; }
+.slot .av { background: var(--c); box-shadow: 0 0 0 6px rgba(255, 247, 230, .08), 0 12px 30px rgba(4, 2, 14, .45); }
+.slot .lv { color: var(--ink-2); opacity: 1; font-weight: 600; }
 .slot .cap { color: var(--bulb); }
-.lobby .summary { color: var(--ink-3); opacity: 1; font-weight: 600; }
-.credit { color: var(--ink-3); opacity: .7; }
 
 /* ---------- settings ---------- */
 .settings h1 { color: var(--ink); font-weight: 800; }

@@ -23,7 +23,7 @@ async function roundTurbo(rounds) {
     const st = new Map(players.map(p => [p, { pos: 0, v: TURBO_BASE, last: 0, finished: 0, boosts: 0, perfects: 0 }]));
     setMain(`<div class="turbo ${players.length <= 4 ? "few" : ""}"><div class="qhead"><div class="pill">Turbo Race · ${r + 1} of ${rounds}</div><div class="qcount" id="tmsg">Get ready…</div></div>
       <div class="rlanes">${players.map(p => `<div class="rlane" data-cid="${esc(p.cid)}" style="--c:${colorHex(p.color)}">
-        <div class="rwho">${esc(p.name)}</div>
+        <div class="rwho${p.name.length > 10 ? ' long' : ''}">${esc(p.name)}</div>
         <div class="rroad"><div class="rline"></div><div class="rcar"><div class="rdriver">${av(p)}</div>${TURBO_SVG}<div class="rflame"></div></div><div class="rfinish"></div></div>
         <div class="rrank">–</div></div>`).join('')}</div></div>`);
     const road = () => { const el = $('.rroad'); return el ? el.clientWidth : 1400; };

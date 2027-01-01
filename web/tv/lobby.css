@@ -1,0 +1,64 @@
+/* =====================================================================================================
+   THE LOBBY
+   One grid, two columns. Left: everything about joining. Right: who is in, then what to do next.
+   The header, the cards and the buttons all share the right column's edges. Nothing takes its size from
+   the words inside it, so English and the longer Portuguese look the same.
+   ===================================================================================================== */
+.lobby { position: relative; display: grid; height: 100%; gap: 28px 48px;
+  grid-template: "rail head" 64px "rail slots" minmax(0, 1fr) "rail actions" auto / 500px minmax(0, 1fr); padding-bottom: 22px; }
+.lobby span, .lobby i { font-style: normal; }
+
+/* ---------- joining ---------- */
+.rail { grid-area: rail; display: flex; flex-direction: column; align-items: center; min-height: 0; padding: 30px 36px 36px; }
+.rail .logoimg { flex: 0 1 auto; min-height: 0; height: 318px; width: auto; filter: drop-shadow(0 14px 26px rgba(4, 2, 14, .5)); }
+.joincard { flex: 1 0 auto; width: 100%; display: flex; flex-direction: column; align-items: center; justify-content: space-evenly; gap: 14px; text-align: center; }
+.joincard h2 { font-size: 40px; line-height: 1.1; font-weight: 800; color: var(--ink); text-wrap: balance; }
+.joincard canvas { width: 290px; height: 290px; border-radius: 18px; background: #fff; image-rendering: pixelated; }
+.joincard .hint { font-size: 25px; line-height: 1.3; font-weight: 500; color: var(--ink-2); text-wrap: balance; }
+.joincard .hint b { color: var(--ink); }
+.joincard .hint.quiet { font-size: 21px; color: var(--ink-3); }
+.joincard .url { width: 100%; padding: 12px 10px; border-radius: 18px; background: var(--plum-900); border: 2px solid var(--line-2);
+  font-family: var(--text); font-size: 39px; line-height: 1.15; font-weight: 800; color: var(--bulb); white-space: nowrap; }
+.joincard .url.long { font-size: 33px; }
+.joincard .url.roomcode { font-family: var(--display); font-size: 74px; line-height: 1; letter-spacing: .16em; text-indent: .16em; }
+
+/* ---------- header ---------- */
+.lobbyhead { grid-area: head; display: flex; align-items: center; gap: 20px; white-space: nowrap; }
+.lobbyhead h1 { font-size: 54px; line-height: 1; font-weight: 800; }
+.lobbyhead .count { font-family: var(--display); font-size: 54px; line-height: 1; font-weight: 800; color: var(--bulb); }
+.lobbyhead .count i { color: var(--ink-3); }
+.lobbyhead .chips { margin-left: auto; display: flex; gap: 12px; }
+/* the web version has its Menu and full-screen buttons in the top right corner */
+html:not(.lite) .lobbyhead .chips { margin-left: 12px; }
+.lobbyhead .chips span { padding: 10px 20px; border-radius: 14px; border: 2px solid var(--line-2); font-size: 24px; line-height: 1.2; font-weight: 600; color: var(--ink-2); }
+
+/* ---------- player cards: a taken and a free card have the same bones, so nothing jumps when someone joins ---------- */
+.slots { grid-area: slots; display: grid; gap: 24px; min-height: 0; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: minmax(0, 1fr); }
+.slots.n1 { grid-template-columns: minmax(0, 1fr); }
+.slots.n2, .slots.n4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.slots .slot { min-width: 0; min-height: 0; padding: 18px 20px; gap: 0; border-radius: 28px; }
+.slots .slot .av { flex: none; width: 168px; height: 168px; font-size: 112px; margin-bottom: 18px; }
+.slots .slot .nm { max-width: 100%; font-size: 40px; line-height: 1.15; font-weight: 800; letter-spacing: -.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.slots .slot .lv { font-size: 25px; line-height: 1.4; white-space: nowrap; }
+.slots .slot .fv { display: flex; gap: 12px; height: 38px; font-size: 29px; line-height: 38px; letter-spacing: 0; }
+.slots .slot .cap { top: 18px; right: 20px; font-size: 38px; line-height: 1; }
+.slots .slot.empty { background: rgba(255, 247, 230, .025); border: 2px solid var(--line); animation: none; }
+.slots .slot.empty .av { background: none; box-shadow: inset 0 0 0 3px var(--line-2); color: var(--ink-3); font-size: 66px; }
+.slots .slot.empty .nm { font-weight: 700; color: var(--ink-2); }
+.slots .slot.empty .lv { color: var(--ink-3); font-weight: 500; }
+.slots .slot.focused { transform: scale(1.025); }
+.slots .slot.removing .lv, .slots .slot.removing .fv { visibility: hidden; }
+.slots .slot.removing::after { left: 12px; right: 12px; bottom: 28px; font-size: 24px; line-height: 1.2; font-weight: 700; text-align: center; }
+
+/* ---------- buttons ---------- */
+.lobby .actions { grid-area: actions; display: grid; grid-template-columns: 1.3fr 1fr 1fr; gap: 20px 24px; }
+.lobby .actions .btn { min-width: 0; height: 96px; padding: 0 20px; gap: 16px; font-size: 35px; line-height: 1; white-space: nowrap; }
+.lobby .actions .btn.primary { font-size: 39px; }
+.lobby .actions .btn.focused { transform: scale(1.02); }
+/* on the web there is a second row (online / private / share): both rows get a little slimmer */
+.lobby .actions:has(#bLink) .btn { height: 78px; font-size: 31px; }
+.lobby .actions:not(:has(#bPub)) #bLink { grid-column: span 2; }
+.lobby:has(#bLink) .slots .slot .av { width: 130px; height: 130px; font-size: 88px; margin-bottom: 10px; }
+.lobby:has(#bLink) .slots .slot.empty .av { font-size: 54px; }
+
+.credit { position: absolute; right: 0; bottom: -12px; font-size: 18px; line-height: 1.2; letter-spacing: .3px; color: var(--ink-3); opacity: .8; pointer-events: none; }

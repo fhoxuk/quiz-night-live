@@ -304,7 +304,7 @@ function renderScorebar() {
   if (G.phase === 'lobby' || G.phase === 'boot' || G.phase === 'podium' || !players.length) { sidebar(false); return; }
   sidebar(true);
   bar.innerHTML = `<img class="sidelogo" src="../img/logo.png" alt="Quiz Night"><div class="sidehead">Leaderboard</div>` + players.map(p => `<div class="chip ${p.connected ? '' : 'off'}" data-cid="${esc(p.cid)}" style="--c:${colorHex(p.color)}">
-      <div class="rk"></div><div class="av">${av(p)}</div><div class="info"><div class="nm">${esc(p.name)}</div><div class="sc">${fmt(p.shown)}</div></div>
+      <div class="rk"></div><div class="av">${av(p)}</div><div class="info"><div class="nm${p.name.length > 10 ? ' long' : ''}">${esc(p.name)}</div><div class="sc">${fmt(p.shown)}</div></div>
       <div class="badges">${badgesHtml(p)}</div><div class="st"></div></div>`).join('');
   sortSide();
 }
@@ -487,8 +487,9 @@ function goLobby() {
   lobbyChanged();
 }
 
-function settingsSummary() {
-  return `${S.age === 'mixed' ? 'Mixed Family' : LEVEL_NAMES[S.age]} · ${{ quick: 'Quick game', standard: 'Standard game', marathon: 'Marathon' }[S.length]} · Wheel ${S.wheel ? 'on' : 'off'} · Up to ${S.maxPlayers} players`;
+// the game settings at a glance, as separate chips so that no language has to fit them into one line
+function settingsChips() {
+  return [S.age === 'mixed' ? 'Mixed Family' : LEVEL_NAMES[S.age], { quick: 'Quick game', standard: 'Standard game', marathon: 'Marathon' }[S.length], 'Wheel ' + (S.wheel ? 'on' : 'off')];
 }
 
 function renderLobby(newP) {
@@ -498,22 +499,24 @@ function renderLobby(newP) {
   const slots = [];
   for (let i = 0; i < S.maxPlayers; i++) {
     const p = players[i];
-    if (p) slots.push(`<div class="slot focusable ${p === newP ? 'new' : ''} ${p.connected ? '' : 'off'}" data-key="p${i}" style="--c:${colorHex(p.color)}">${i === 0 ? '<div class="cap" title="Captain">' + ICON('crown') + '</div>' : ''}<div class="av">${av(p)}</div><div class="nm">${esc(p.name)}</div><div class="lv">${S.age === 'mixed' ? LEVEL_SHORT[p.level] : (p.connected ? 'Ready!' : 'Reconnecting…')}</div>${p.favs && p.favs.length ? `<div class="fv" title="Favourite topics">${p.favs.map(c => CAT_ICON[c] || '⭐').join(' ')}</div>` : ''}</div>`);
-    else slots.push(`<div class="slot empty">Player ${i + 1}<br>waiting…</div>`);
+    if (p) slots.push(`<div class="slot focusable ${p === newP ? 'new' : ''} ${p.connected ? '' : 'off'}" data-key="p${i}" style="--c:${colorHex(p.color)}">${i === 0 ? '<div class="cap" title="Captain">' + ICON('crown') + '</div>' : ''}<div class="av">${av(p)}</div><div class="nm">${esc(p.name)}</div><div class="lv">${!p.connected ? 'Reconnecting…' : S.age === 'mixed' ? LEVEL_SHORT[p.level] : 'Ready!'}</div><div class="fv" title="Favourite topics">${(p.favs || []).map(c => `<span>${CAT_ICON[c] || '⭐'}</span>`).join('')}</div></div>`);
+    else slots.push(`<div class="slot empty"><div class="av">${ICON('phone')}</div><div class="nm">Player ${i + 1}</div><div class="lv">waiting…</div></div>`);
   }
+  const ver = webFilesVersion();
+  const code = `<h2>Join on your phone</h2><canvas id="qr"></canvas>`;
   setMain(`<div class="lobby">
-      <div class="lobbyleft"><img class="logoimg" src="../img/logo.png" alt="Quiz Night">
+      <div class="rail panel"><img class="logoimg" src="../img/logo.png" alt="Quiz Night">
       ${j.room && OnlineMode() ? Online.joinCard(j)
-        : j.room ? `<div class="joincard panel gold"><h2>Join on your phone</h2><canvas id="qr"></canvas><div class="hint">Scan the code, or go to <b>${esc(j.host)}</b></div><div class="url roomcode">${esc(j.room)}</div></div>`
-        : `<div class="joincard panel gold"><h2>Join on your phone</h2><canvas id="qr"></canvas><div class="hint">Scan the code, or open your browser and type:</div><div class="url">${esc(j.host)}${j.port === '80' ? '' : ':' + j.port}</div><div class="hint">Phones must be on the same Wi-Fi as the TV</div></div>`}</div>
-      <div class="slots">${slots.join('')}</div>
-      <div class="actions${j.room ? ' web' : ''}${j.room && OnlineMode() ? ' many' : ''}">
-        <div class="btn primary focusable" id="bStart" data-key="start">${ICON('play')}Start game</div>
-        <div class="btn focusable" id="bSettings" data-key="settings">${ICON('settings')}Settings</div>
-        <div class="btn focusable" id="bHow" data-key="how">${ICON('help')}How to play</div>${HAS_ONLINE ? Online.lobbyButtons() : ''}
-        <div class="summary">${esc(settingsSummary())}</div>
+        : j.room ? `<div class="joincard">${code}<div class="hint">Scan the code, or go to <b>${esc(j.host)}</b></div><div class="url roomcode">${esc(j.room)}</div></div>`
+        : `<div class="joincard">${code}<div class="hint">Scan the code, or open your browser and type:</div><div class="url${(j.host + j.port).length > 16 ? ' long' : ''}">${esc(j.host)}${j.port === '80' ? '' : ':' + j.port}</div><div class="hint quiet">Phones must be on the same Wi-Fi as the TV</div></div>`}</div>
+      <div class="lobbyhead"><h1>Players</h1><div class="count">${players.length}<i>/${S.maxPlayers}</i></div><div class="chips">${settingsChips().map(c => `<span>${esc(c)}</span>`).join('')}</div></div>
+      <div class="slots n${S.maxPlayers}">${slots.join('')}</div>
+      <div class="actions">
+        <div class="btn primary focusable" id="bStart" data-key="start">${ICON('play')}<span>Start game</span></div>
+        <div class="btn focusable" id="bSettings" data-key="settings">${ICON('settings')}<span>Settings</span></div>
+        <div class="btn focusable" id="bHow" data-key="how">${ICON('help')}<span>How to play</span></div>${HAS_ONLINE ? Online.lobbyButtons() : ''}
       </div>
-      <div class="credit">Quiz Night v${APP_VERSION}${webFilesVersion() === "built-in" || webFilesVersion() === "web" ? "" : "." + esc(webFilesVersion().slice(0, 6))} · created by ${CREATOR.name} · ${CREATOR.site}</div></div>`, "full");
+      <div class="credit">Quiz Night v${APP_VERSION}${ver === 'built-in' || ver === 'web' ? '' : '.' + esc(ver.slice(0, 6))} · created by ${CREATOR.name} · ${CREATOR.site}</div></div>`, 'full');
   try { QR.draw($('#qr'), j.url, 10); } catch (e) { console.warn(e); }
   bind('#bStart', startGame); bind('#bSettings', settingsScreen); bind('#bHow', howToScreen);
   if (HAS_ONLINE) Online.bindLobby();
