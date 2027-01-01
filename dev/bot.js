@@ -21,6 +21,13 @@
         if (d.state === 'go') later(() => send({ t: 'tap', ms: Math.round(R(180, 600)) }), 50, 400);
         break;
       case 'simon': if (Math.random() < 0.75) later(() => send({ t: 'simon', c: ['red', 'blue', 'green', 'yellow'][Math.floor(Math.random() * 4)], r: d.r }), 300, 2500); break;
+      case 'echo': { // plays from what the TV page shows, if it can see it; otherwise guesses
+        if (d.state !== 'go') break;
+        const seq = (window.parent && parent.QNL_ECHO) || [];
+        for (let k = 0; k < d.n; k++) setTimeout(() => send({ t: 'echo', i: k, c: Math.random() < 0.93 && seq[k] ? seq[k] : 'red', r: d.r }), 400 + k * 350);
+        break;
+      }
+      case 'gp': if (d.state === 'go') { const iv = setInterval(() => send({ t: 'steer', d: Math.random() < 0.5 ? -1 : 1, r: d.r }), 700); setTimeout(() => clearInterval(iv), 30000); } break;
       case 'grid':
         if (d.mode === 'odd') later(() => send({ t: 'cell', i: Math.floor(Math.random() * d.cells.length), r: d.r }), 400, 4000);
         else for (let k = 0; k < 6; k++) later(() => send({ t: 'cell', i: Math.floor(Math.random() * d.cells.length), r: d.r }), 1000 + k * 1500, 2000 + k * 2500);

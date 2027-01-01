@@ -137,8 +137,9 @@ const Sound = (() => {
     })).then(b => (music[name] = b)).catch(e => { console.warn('render music', name, e); return null; });
     return musicJobs[name];
   }
-  const HEAVY = { opening: 15.5, correct: 3.4, wrong: 1.2, reveal: 2.4, stinger: 2.6, fanfare: 3.4, sadTrombone: 2.8, cash: 1.4, freeze: 1.6,
-    shield: 1.8, timeUp: 1.4, whoosh: 1.1, drumroll: d => (d || 2) + 2.2, applause: d => (d || 2.5) + 1.2 };
+  const HEAVY = { opening: 15.5, correct: 3.2, wrong: 2.6, reveal: 2.6, stinger: 3.2, fanfare: 4.4, sadTrombone: 3.6, cash: 2.4, freeze: 2.4, shield: 2.6,
+    timeUp: 2.4, whoosh: 1.9, lock: 1.5, buzz: 1.8, go: 2, zap: 1.3, crash: 1.2, heartbeat: 1, urgent: 1.4, coin: 1.5, pop: 1.1, join: 1.6, ladder: 1.8, pad: 1.5,
+    drumroll: d => (d || 2) + 2.2, applause: d => (d || 2.5) + 1.2 };
   const fxBufs = {}, fxJobs = {};
   function renderFx(name, args) {
     const key = name + JSON.stringify(args);
@@ -155,9 +156,10 @@ const Sound = (() => {
     cleanOld();
     renderFx('opening', []); renderTrack('showtime');
     ['menu'].forEach(renderTrack);
-    [['correct', []], ['wrong', []], ['reveal', []], ['stinger', []], ['whoosh', []], ['cash', []], ['fanfare', []],
-     ['drumroll', [1.2]], ['drumroll', [2]], ['drumroll', [1.5]], ['drumroll', [1.6]], ['drumroll', [1]], ['drumroll', [2.6]],
-     ['applause', [2.5, 1]], ['applause', [4, 1.2]], ['applause', [2, 0.8]], ['shield', []], ['sadTrombone', []], ['timeUp', []], ['freeze', []]]
+    const many = (n, k) => Array.from({ length: k }, (_, i) => [n, [i]]);
+    [['lock', []], ['whoosh', []], ['drumroll', [0.7]], ['correct', []], ['wrong', []], ['reveal', []], ['join', []], ['pop', []], ['coin', []], ['urgent', []], ['zap', []], ['go', []],
+     ['stinger', []], ['cash', []], ['fanfare', []], ['timeUp', []], ['sadTrombone', []], ['heartbeat', []], ['crash', []], ...many('pad', 4), ...many('buzz', 8), ...many('ladder', 8),
+     ['drumroll', [1.2]], ['drumroll', [2]], ['drumroll', [2.6]], ['applause', [2.5, 1]], ['applause', [4, 1.2]], ['applause', [2, 0.8]], ['shield', []], ['freeze', []]]
       .forEach(([n, a]) => renderFx(n, a));
     ['calm1', 'calm2', 'calm3', 'calm4', 'think', 'wheel', 'tension', 'lightning', 'final', 'victory'].forEach(renderTrack);
   }
@@ -206,7 +208,8 @@ const Sound = (() => {
       const o = ctx.createOscillator(); o.type = 'sine';
       o.frequency.setValueAtTime(N(m) * 1.5, t); o.frequency.exponentialRampToValueAtTime(N(m), t + 0.08);
       o.connect(g); o.start(t); o.stop(t + 1.3);
-      g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.001, t + 1.2);
+      const h = gn(0.4); h.connect(g); osc('triangle', N(m) * 3, t, t + 0.5, h); h.gain.exponentialRampToValueAtTime(0.01, t + 0.45);   // overtone: small TV speakers can't play the deep note
+      g.gain.setValueAtTime(v * 0.85, t); g.gain.exponentialRampToValueAtTime(0.001, t + 1.2);
       const c = gn(); const f = filt('lowpass', 900); f.connect(c); c.connect(out);
       noise(t, 0.08, f); c.gain.setValueAtTime(0.3 * v, t); c.gain.exponentialRampToValueAtTime(0.001, t + 0.08);
     },
@@ -297,6 +300,35 @@ const Sound = (() => {
       osc('sine', N(m), t, t + dur + 0.1, f); osc('triangle', N(m), t, t + dur + 0.1, f);
       env(g, t, 0.01, v, 0.15, 0.7, 0.12, t + dur);
     },
+    // --- drama kit: the big quiz-show effects are built from these ---
+    boom(t, out, v = 0.8, from = 92, len = 1.1) {        // deep cinematic hit (with a knock, so small TV speakers still hear it)
+      const g = gn(); g.connect(out); g.connect(reverbIn);
+      const o = osc('sine', from, t, t + len + 0.05, g); o.frequency.exponentialRampToValueAtTime(34, t + len * 0.7);
+      const h = gn(0.55); h.connect(g); const o2 = osc('triangle', from * 2.5, t, t + len + 0.05, h); o2.frequency.exponentialRampToValueAtTime(95, t + len * 0.5);
+      v *= 0.75; g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.001, t + len);
+      const k = gn(); const f = filt('lowpass', 420, 1); f.connect(k); k.connect(out); noise(t, 0.16, f);
+      k.gain.setValueAtTime(v * 0.9, t); k.gain.exponentialRampToValueAtTime(0.001, t + 0.14);
+    },
+    stab(t, notes, dur, out, v = 0.1) {                   // short, biting string section
+      const g = gn(); const f = filt('lowpass', 2600, 0.9); f.connect(g); g.connect(out); g.connect(reverbIn);
+      notes.forEach((m, i) => { osc('sawtooth', N(m), t, t + dur + 0.5, f, -8 + i * 3); osc('sawtooth', N(m), t, t + dur + 0.5, f, 9 - i * 3); });
+      f.frequency.setValueAtTime(3400, t); f.frequency.exponentialRampToValueAtTime(900, t + dur);
+      env(g, t, 0.012, v, dur * 0.5, 0.45, 0.35, t + dur);
+    },
+    trem(t, notes, dur, out, v = 0.07) {                  // trembling strings that swell, then stop dead
+      const g = gn(); const f = filt('lowpass', 700, 0.8); f.connect(g); g.connect(out); g.connect(reverbIn);
+      notes.forEach((m, i) => { osc('sawtooth', N(m), t, t + dur + 0.1, f, -10 + i * 5); osc('sawtooth', N(m), t, t + dur + 0.1, f, 9 - i * 4); });
+      f.frequency.setValueAtTime(600, t); f.frequency.exponentialRampToValueAtTime(3200, t + dur);
+      const step = 0.055, n = Math.floor(dur / step); g.gain.setValueAtTime(0.0001, t);
+      for (let i = 0; i < n; i++) { const a = v * (0.2 + 0.8 * i / n); g.gain.linearRampToValueAtTime(a, t + i * step + step * 0.4); g.gain.linearRampToValueAtTime(a * 0.35, t + (i + 1) * step); }
+      g.gain.linearRampToValueAtTime(0.0001, t + dur + 0.05);
+    },
+    fall(t, m0, m1, dur, out, v = 0.1, cut = 1100) {      // low strings sliding down
+      const g = gn(); const f = filt('lowpass', cut, 0.8); f.connect(g); g.connect(out); g.connect(reverbIn);
+      [0, 3, 6].forEach((d, i) => [-8, 8].forEach(c => { const o = osc('sawtooth', N(m0 + d), t, t + dur + 0.5, f, c + i * 3); o.frequency.setValueAtTime(N(m0 + d), t + dur * 0.25); o.frequency.exponentialRampToValueAtTime(N(m1 + d), t + dur); }));
+      env(g, t, 0.02, v, dur * 0.6, 0.6, 0.4, t + dur);
+    },
+    shimmer(t, notes, out, v = 0.05, gap = 0.035) { notes.forEach((m, i) => I.bell(t + i * gap, m, out, v, 1.1)); },
   };
 
   // ---------------------------------------------------------------- music
@@ -471,56 +503,55 @@ const Sound = (() => {
   }
 
   const FX = {
-    click() { const t = now(); I.pluck(t, 96, 0.03, sfxBus, 0.08, 'triangle'); },
-    move() { const t = now(); I.pluck(t, 88, 0.02, sfxBus, 0.05, 'sine'); },
-    tick(hi) { const t = now(); const g = gn(); g.connect(sfxBus); osc('sine', hi ? 1500 : 1100, t, t + 0.06, g); g.gain.setValueAtTime(0.25, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.05); },
-    urgent() { const t = now(); const g = gn(); g.connect(sfxBus); osc('square', 1046, t, t + 0.12, g); g.gain.setValueAtTime(0.12, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.11); },
-    timeUp() { const t = now(); I.brass(t, [55, 61], 0.6, sfxBus, 0.14); I.kick(t, sfxBus, 0.8); },
-    buzz(i = 0) {
-      const t = now(), m = PLAYER_BUZZ[i % PLAYER_BUZZ.length];
-      const g = gn(); const f = filt('lowpass', 2600); f.connect(g); g.connect(sfxBus); g.connect(reverbIn);
-      [0, 4, 7].forEach(d => osc('square', N(m + d), t, t + 0.5, f));
-      osc('sawtooth', N(m - 12), t, t + 0.5, f);
-      env(g, t, 0.005, 0.18, 0.1, 0.6, 0.15, t + 0.3);
-      I.kick(t, sfxBus, 0.6);
+    click() { const t = now(); I.vibe(t, 84, 0.04, sfxBus, 0.07); },
+    move() { const t = now(); I.vibe(t, 72, 0.05, sfxBus, 0.07); },
+    // a studio clock: a dry knock with a low body
+    tick(hi) { const t = now(); const g = gn(); g.connect(sfxBus); const o = osc('triangle', hi ? 620 : 470, t, t + 0.09, g); o.frequency.exponentialRampToValueAtTime(hi ? 380 : 290, t + 0.05); g.gain.setValueAtTime(0.34, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.08); },
+    urgent() { const t = now(); I.timp(t, 38, sfxBus, 0.55); FX.tick(1); },
+    timeUp() { const t = now(), o = sfxBus; I.boom(t, o, 0.7, 80, 1.2); I.stab(t, [41, 44, 47, 53], 0.7, o, 0.09); I.fall(t + 0.1, 53, 41, 0.8, o, 0.05); },
+    buzz(i = 0) {   // every player has their own note, over a timpani hit
+      const t = now(), o = sfxBus, m = PLAYER_BUZZ[i % PLAYER_BUZZ.length];
+      I.brass(t, [m - 24, m - 12, m - 5, m], 0.32, o, 0.13); I.timp(t, 40, o, 0.7); I.bell(t, m, o, 0.07, 0.7);
     },
-    lock() { const t = now(); I.kick(t, sfxBus, 0.5); I.pluck(t, 64, 0.08, sfxBus, 0.12, 'square'); I.pluck(t + 0.07, 71, 0.12, sfxBus, 0.12, 'square'); },
-    reveal() { const t = now(); I.kick(t, sfxBus, 1); I.crash(t, sfxBus, 0.3); I.brass(t, [48, 55, 60, 64], 0.5, sfxBus, 0.09); },
+    // answer locked in: a low, serious "dum-dum"
+    lock() { const t = now(), o = sfxBus; I.timp(t, 41, o, 0.55); I.stab(t, [41, 48, 53], 0.12, o, 0.05); I.timp(t + 0.13, 36, o, 0.7); I.stab(t + 0.13, [36, 48, 51, 55], 0.3, o, 0.07); },
+    reveal() { const t = now(), o = sfxBus; I.boom(t, o, 0.9); I.stab(t, [36, 48, 55, 60, 63], 0.7, o, 0.1); I.brass(t, [48, 55, 60], 0.5, o, 0.07); I.crash(t, o, 0.16); },
+    // the winning hit: the suspense chord opens up into a bright major one
     correct() {
-      const t = now();
-      [72, 76, 79, 84].forEach((m, i) => I.bell(t + i * 0.08, m, sfxBus, 0.16, 1.6));
-      I.brass(t + 0.3, [60, 64, 67, 72], 0.5, sfxBus, 0.08);
-      FX.applause(1.8, 0.7);
+      const t = now(), o = sfxBus;
+      I.boom(t, o, 0.85); I.timp(t, 43, o, 0.6);
+      I.brass(t, [43, 55, 59, 62, 67], 0.14, o, 0.1); I.stab(t, [55, 62, 67, 71], 0.14, o, 0.06);
+      I.brass(t + 0.2, [48, 55, 60, 64, 67, 72], 1.1, o, 0.12); I.strings(t + 0.2, [60, 64, 67, 72, 76], 1.0, o, 0.05, 0.04);
+      I.timp(t + 0.2, 36, o, 0.8); I.crash(t + 0.2, o, 0.28);
+      I.shimmer(t + 0.24, [72, 76, 79, 84, 88, 91], o, 0.06);
+      FX.applause(1.6, 0.45);
     },
-    wrong() {
-      const t = now();
-      const g = gn(); const f = filt('lowpass', 900); f.connect(g); g.connect(sfxBus);
-      osc('sawtooth', 98, t, t + 0.9, f); osc('sawtooth', 104, t, t + 0.9, f); osc('square', 49, t, t + 0.9, f);
-      env(g, t, 0.01, 0.35, 0.2, 0.8, 0.2, t + 0.65);
-    },
+    // the lights go down: a dark hit, and the strings slide away
+    wrong() { const t = now(), o = sfxBus; I.boom(t, o, 0.95, 74, 1.3); I.fall(t, 51, 39, 0.95, o, 0.09); I.brass(t, [39, 45, 51], 0.28, o, 0.08); I.timp(t + 0.5, 31, o, 0.5); },
+    // everybody lost: three sinking chords and a last low thud
     sadTrombone() {
-      const t = now();
-      const notes = [[58, 0, 0.35], [57, 0.4, 0.35], [56, 0.8, 0.35], [55, 1.2, 1.1]];
-      notes.forEach(([m, d, len], i) => {
-        const g = gn(); const f = filt('lowpass', 1200, 2); f.connect(g); g.connect(sfxBus); g.connect(reverbIn);
-        const o = osc('sawtooth', N(m), t + d, t + d + len + 0.2, f);
-        if (i === 3) { const l = ctx.createOscillator(); l.frequency.value = 6; const lg = gn(8); l.connect(lg); lg.connect(o.frequency); l.start(t + d); l.stop(t + d + len + 0.2); }
-        env(g, t + d, 0.04, 0.16, 0.1, 0.8, 0.12, t + d + len);
-      });
+      const t = now(), o = sfxBus;
+      [[0, [48, 55, 60, 63]], [0.36, [46, 53, 58, 61]], [0.72, [44, 51, 56, 60]]].forEach(([d, ch]) => { I.stab(t + d, ch, 0.3, o, 0.08); I.timp(t + d, ch[0] - 12, o, 0.5); });
+      I.fall(t + 1.08, 43, 36, 1.0, o, 0.09, 900); I.boom(t + 1.08, o, 0.9, 70, 1.3); I.brass(t + 1.08, [43, 47, 53], 0.5, o, 0.06);
     },
-    whoosh(up = true) {
-      const t = now(); const g = gn(); const f = filt('bandpass', 400, 1.5); f.connect(g); g.connect(sfxBus); g.connect(reverbIn);
-      noise(t, 0.8, f);
-      f.frequency.setValueAtTime(up ? 300 : 4000, t); f.frequency.exponentialRampToValueAtTime(up ? 4000 : 300, t + 0.55);
-      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.5, t + 0.3); g.gain.exponentialRampToValueAtTime(0.001, t + 0.7);
+    whoosh(up = true) {   // a camera sweep with a soft low landing
+      const t = now(), g = gn(), f = filt('bandpass', 300, 0.9); f.connect(g); g.connect(sfxBus); g.connect(reverbIn);
+      noise(t, 0.7, f);
+      f.frequency.setValueAtTime(up ? 180 : 2400, t); f.frequency.exponentialRampToValueAtTime(up ? 2400 : 180, t + 0.42);
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.34, t + 0.3); g.gain.exponentialRampToValueAtTime(0.001, t + 0.6);
+      if (up) I.boom(t + 0.36, sfxBus, 0.4, 80, 0.6);
     },
-    stinger() { const t = now(); I.kick(t, sfxBus, 1); I.crash(t, sfxBus, 0.35); I.brass(t, [48, 55, 60, 67], 0.25, sfxBus, 0.12); I.brass(t + 0.3, [53, 60, 65, 69], 0.25, sfxBus, 0.12); I.brass(t + 0.6, [55, 62, 67, 71], 0.9, sfxBus, 0.13); I.kick(t + 0.6, sfxBus, 1); },
+    stinger() {
+      const t = now(), o = sfxBus;
+      [[0, [36, 48, 51, 55]], [0.18, [36, 48, 51, 55]], [0.36, [44, 51, 56, 60]]].forEach(([d, ch]) => { I.stab(t + d, ch, 0.14, o, 0.1); I.timp(t + d, ch[0], o, 0.6); });
+      I.boom(t + 0.72, o, 0.95); I.stab(t + 0.72, [43, 55, 59, 62, 67], 1.1, o, 0.1); I.brass(t + 0.72, [43, 55, 62, 67], 0.9, o, 0.11); I.crash(t + 0.72, o, 0.25);
+    },
     fanfare() {
-      const t = now(), q = 0.16;
-      [[0, [60, 64, 67]], [q, [60, 64, 67]], [2 * q, [60, 64, 67]], [3 * q, [65, 69, 72]], [5 * q, [67, 71, 74]], [7 * q, [72, 76, 79, 84]]].forEach(([d, ch], i) =>
-        I.brass(t + d, ch, i === 5 ? 1.6 : q * 1.3, sfxBus, 0.1));
-      I.kick(t, sfxBus); I.kick(t + 7 * q, sfxBus); I.crash(t + 7 * q, sfxBus, 0.4);
-      for (let i = 0; i < 6; i++) I.snare(t + 4 * q + i * q / 2, sfxBus, 0.25 + i * 0.05);
+      const t = now(), o = sfxBus;
+      [[0, [44, 56, 60, 63, 68], 0.34], [0.38, [46, 58, 62, 65, 70], 0.34], [0.76, [48, 60, 64, 67, 72, 76], 2.0]].forEach(([d, ch, len]) => { I.brass(t + d, ch, len, o, 0.11); I.timp(t + d, ch[0] - 12, o, 0.8); I.boom(t + d, o, 0.5); });
+      for (let x = 0; x < 0.36; x += 0.05) I.snare(t + 0.38 + x, o, 0.08 + 0.5 * x);
+      I.strings(t + 0.76, [60, 67, 72, 76, 79], 1.9, o, 0.06, 0.05); I.crash(t + 0.76, o, 0.35);
+      I.shimmer(t + 0.85, [72, 76, 79, 84, 88, 91, 96], o, 0.06, 0.06);
     },
     // Big "here we go" opening theme: heartbeat build, rising strings, snare roll, brass hits, huge final chord.
     opening() {
@@ -559,12 +590,15 @@ const Sound = (() => {
       for (let x = 0; x < 1.6; x += 0.05) I.snare(end + 0.4 + x, o, 0.04 + 0.2 * (x / 1.6));
       I.kick(end + 2.05, o, 1); I.crash(end + 2.05, o, 0.4); I.timp(end + 2.05, 36, o, 0.9); I.brass(end + 2.05, [48, 55, 60, 64, 67, 72], 1.8, o, 0.16);
     },
+    // suspense before an answer: trembling strings and a timpani roll that swell and stop dead
     drumroll(dur = 2) {
-      const t = now();
-      for (let x = 0; x < dur; x += 0.045) I.snare(t + x, sfxBus, 0.08 + 0.3 * (x / dur));
-      I.crash(t + dur, sfxBus, 0.4); I.kick(t + dur, sfxBus, 1);
+      const t = now(), o = sfxBus;
+      I.trem(t, [48, 51, 54, 60, 63], dur, o, 0.11);
+      for (let x = 0; x < dur - 0.04; x += 0.085) I.timp(t + x, 31, o, 0.08 + 0.26 * (x / dur));
+      if (dur >= 1.2) for (let x = 0; x < dur - 0.5; x += 0.6) { I.boom(t + x, o, 0.5, 70, 0.4); I.boom(t + x + 0.2, o, 0.35, 64, 0.35); }
+      if (dur >= 2) { I.boom(t + dur, o, 0.9); I.crash(t + dur, o, 0.25); }
     },
-    heartbeat() { const t = now(); I.kick(t, sfxBus, 0.7); I.kick(t + 0.22, sfxBus, 0.5); },
+    heartbeat() { const t = now(), o = sfxBus; I.boom(t, o, 0.8, 78, 0.35); I.boom(t + 0.22, o, 0.55, 68, 0.35); },
     applause(dur = 2.5, amount = 1) {
       const t = now(); const out = gn(0.9 * amount); out.connect(sfxBus); out.connect(reverbIn);
       const count = Math.floor(dur * 45 * amount);
@@ -579,18 +613,21 @@ const Sound = (() => {
       const w = gn(); const wf = filt('bandpass', 1400, 0.4); wf.connect(w); w.connect(out); noise(t, dur, wf);
       w.gain.setValueAtTime(0.0001, t); w.gain.exponentialRampToValueAtTime(0.12, t + 0.3); w.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     },
-    coin() { const t = now(); I.pluck(t, 83, 0.07, sfxBus, 0.12, 'square'); I.pluck(t + 0.07, 88, 0.35, sfxBus, 0.12, 'square'); },
-    cash() { const t = now(); [0, 0.06, 0.12, 0.18].forEach((d, i) => I.bell(t + d, 84 + i * 2, sfxBus, 0.1, 0.6)); FX.coin(); },
-    pop() { const t = now(); const g = gn(); g.connect(sfxBus); const o = osc('sine', 300, t, t + 0.2, g); o.frequency.exponentialRampToValueAtTime(1200, t + 0.12); g.gain.setValueAtTime(0.3, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.18); },
-    join() { FX.pop(); const t = now(); [76, 79, 84].forEach((m, i) => I.bell(t + 0.05 + i * 0.07, m, sfxBus, 0.1, 0.8)); },
+    coin() { const t = now(); I.bell(t, 79, sfxBus, 0.12, 0.5); I.bell(t + 0.07, 84, sfxBus, 0.13, 0.9); },
+    cash() { const t = now(), o = sfxBus; I.shimmer(t, [67, 72, 76, 79, 84, 88], o, 0.09, 0.045); I.strings(t, [60, 64, 67], 0.5, o, 0.05, 0.05); I.timp(t, 36, o, 0.5); },
+    pop() { const t = now(); I.vibe(t, 76, 0.08, sfxBus, 0.13); I.vibe(t + 0.05, 83, 0.1, sfxBus, 0.1); },
+    join() { const t = now(); [67, 72, 76, 79].forEach((m, i) => I.vibe(t + i * 0.07, m, 0.3, sfxBus, 0.11)); I.timp(t, 43, sfxBus, 0.4); },
     leave() { const t = now(); [79, 72].forEach((m, i) => I.bell(t + i * 0.1, m, sfxBus, 0.08, 0.6)); },
     wheelTick() { const t = now(); const g = gn(); const f = filt('highpass', 2000); f.connect(g); g.connect(sfxBus); noise(t, 0.02, f); g.gain.setValueAtTime(0.5, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.018); osc('triangle', 2400, t, t + 0.02, g); },
-    freeze() { const t = now(); for (let i = 0; i < 12; i++) I.bell(t + i * 0.04, 96 - i + (i % 3) * 4, sfxBus, 0.05, 0.5); FX.whoosh(false); },
-    shield() { const t = now(); I.brass(t, [55, 62, 67], 0.4, sfxBus, 0.1); I.bell(t + 0.1, 91, sfxBus, 0.15, 1.2); },
-    zap() { const t = now(); const g = gn(); g.connect(sfxBus); const o = osc('sawtooth', 2000, t, t + 0.25, g); o.frequency.exponentialRampToValueAtTime(80, t + 0.22); g.gain.setValueAtTime(0.15, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.24); },
-    go() { const t = now(); I.brass(t, [72, 76, 79], 0.25, sfxBus, 0.14); I.kick(t, sfxBus); },
-    jackpot() { FX.cash(); setTimeout(FX.cash, 250); setTimeout(FX.fanfare, 450); },
-    ladder(stepIdx = 0) { const t = now(); I.bell(t, 72 + stepIdx * 2, sfxBus, 0.16, 1); I.pluck(t, 60 + stepIdx * 2, 0.1, sfxBus, 0.08); },
+    freeze() { const t = now(); I.shimmer(t, [96, 92, 95, 89, 91, 87, 84, 80], sfxBus, 0.06, 0.05); I.trem(t, [72, 75, 78], 0.8, sfxBus, 0.04); I.boom(t + 0.5, sfxBus, 0.6); },
+    shield() { const t = now(); I.brass(t, [43, 55, 62, 67], 0.45, sfxBus, 0.1); I.boom(t, sfxBus, 0.6); I.bell(t + 0.08, 79, sfxBus, 0.12, 1.4); },
+    zap() { const t = now(); I.stab(t, [47, 48, 53], 0.12, sfxBus, 0.09); I.boom(t, sfxBus, 0.6, 110, 0.35); },
+    crash() { const t = now(), g = gn(), f = filt('lowpass', 2400, 0.7); f.connect(g); g.connect(sfxBus); noise(t, 0.5, f); f.frequency.setValueAtTime(3600, t); f.frequency.exponentialRampToValueAtTime(200, t + 0.35); g.gain.setValueAtTime(0.5, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.4); I.boom(t, sfxBus, 0.8, 130, 0.45); },
+    // Simon Sequence: one warm tone for each pad (the phone plays the same four notes)
+    pad(i = 0) { const t = now(), m = [60, 64, 67, 72][i] || 60; I.vibe(t, m, 0.3, sfxBus, 0.2); I.pad(t, [m, m + 12], 0.16, sfxBus, 0.05); I.softbass(t, m - 12, 0.25, sfxBus, 0.16); },
+    go() { const t = now(), o = sfxBus; I.brass(t, [48, 60, 64, 67, 72], 0.4, o, 0.13); I.boom(t, o, 0.8); I.crash(t, o, 0.15); },
+    jackpot() { sfx('fanfare'); setTimeout(() => sfx('cash'), 900); setTimeout(() => sfx('cash'), 1250); },
+    ladder(stepIdx = 0) { const t = now(), m = 48 + stepIdx * 2, o = sfxBus; I.stab(t, [m, m + 7, m + 12], 0.16, o, 0.07); I.timp(t, 36 + stepIdx, o, 0.5); I.bell(t, m + 24, o, 0.1, 0.9); },
   };
 
   // Play a long pre-rendered piece on the music bus (so it follows the music volume and ducks under the host).

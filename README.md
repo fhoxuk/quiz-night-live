@@ -69,6 +69,8 @@ The game speaks English and Portuguese (Portugal). Change it on the TV screen in
 | 🎨 Colour Clash | A colour word in a different ink: tap the INK colour, fastest wins (sometimes the rule flips!) |
 | 🎈 Balloon Pump | Pump for 10 points a go, BANK before your balloon pops at its secret size |
 | 🔤 Hangman | A secret word, a shared gallows. Everyone taps letters on their phone: right letters score 20 each (+100 for finishing the word), wrong ones cost 20 and build the gallows. Save him and everyone gets a bonus for each life left. Words by topic in `web/shared/hangman-words.js` (shorter for little ones, longer for adults) |
+| 🟢 Simon Sequence | The classic light-and-tone memory game: four pads light up on the TV, everybody repeats the sequence on their phone. One more colour each round, and faster. Two hearts each; the last one standing is the memory champion |
+| 🏁 Grand Prix | Steer your own car with two arrows on the phone: dodge traffic, barriers and oil, collect coins, hit the turbo strips. Everyone drives the same track, first across the line wins |
 | 🏎️ Turbo Race | Every player's car races down its own lane. A marker sweeps across a gauge on your phone: tap BOOST while it is in the green. Perfect timing is a big burst of speed, a mistimed tap stalls the engine. Timing, not tap speed |
 | 🧠 Memory Line-up | Remember the pictures in order, then rebuild the order on your phone |
 | 🃏 Higher or Lower | Will the next card be higher or lower? Streaks earn bonuses |

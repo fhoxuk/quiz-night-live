@@ -774,6 +774,52 @@ Good boost! => Bom turbo!
 A little boost => Um turbinho
 Stalled! Wait for the green => Foi-se abaixo! Espera pelo verde
 
+// ---- simon sequence
+Simon Sequence => Sequência de Cores
+Watch the colours light up on the TV, then repeat them on your phone in the same order. => Vejam as cores a acender na televisão e repitam-nas no telemóvel pela mesma ordem.
+Every round adds one more, and they get faster! => Em cada ronda há mais uma, e cada vez mais depressa!
+You have two hearts. => Cada um tem dois corações.
+Watch the colours, and remember the order! => Olhem para as cores e decorem a ordem!
+Round {n} · {m} colours => Ronda {n} · {m} cores
+Watch => Atenção
+Your turn => A vossa vez
+Well done => Muito bem
+Ouch => Ai!
+Out of hearts! => Sem corações!
+Watch the others. => Vê os outros.
+Who will last the longest? => Quem aguenta mais tempo?
+One heart left! => Só tens mais um coração!
+And you were the fastest! => E foste o mais rápido!
+Get ready for the next one… => Prepara-te para a próxima…
+Memory champion! => A melhor memória!
+Your best: {n} colours => O teu melhor: {n} cores
+Your best: 0 colours => Desta vez, nenhuma
+{n} colours in a row! => {n} cores seguidas!
+{name} remembered {n} colours in a row! => {name} acertou {n} cores seguidas!
+What a memory! => Que memória!
+Nobody got them all! => Ninguém acertou em todas!
+Brains a bit scrambled tonight? => A memória hoje está de férias?
+Your turn! Repeat the colours => A tua vez! Repete as cores
+Watch the TV… => Olha para a televisão…
+
+// ---- grand prix
+Grand Prix => Grande Prémio
+Steer your car with the arrows on your phone! => Guiem o carro com as setas do telemóvel!
+Dodge the traffic and the oil, grab the coins, and drive over the turbo strips. => Fujam do trânsito e do óleo, apanhem as moedas e passem por cima das faixas turbo.
+First across the line wins! => Ganha quem cortar a meta primeiro!
+Steer with the arrows on your phone. => Guiem com as setas do telemóvel.
+Dodge everything! => Desviem-se de tudo!
+Turbo strips make you fly! => As faixas turbo põem-vos a voar!
+Coins: {n} · Crashes: {m} => Moedas: {n} · Choques: {m}
+Coins: {n} · no crashes! => Moedas: {n} · sem choques!
+You crossed the line! => Cortaste a meta!
+Watch the TV for the result => Vê o resultado na televisão
+Look at your road on the TV => Olha para a tua estrada na televisão
+Crash! => Pum!
+TURBO! => TURBO!
+Left => Esquerda
+Right => Direita
+
 // ---- memory, higher or lower
 Remember the order! => Decora a ordem!
 Look at the TV and remember the order! => Olha para a televisão e decora a ordem!

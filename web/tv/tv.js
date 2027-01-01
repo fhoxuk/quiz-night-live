@@ -31,7 +31,7 @@ function saveSettings() { localStorage.setItem('qnl_settings', JSON.stringify(S)
 function applySettings() { Sound.setVolumes(S.music / 10, S.sfx / 10); Voice.enabled = S.voice; Voice.natural = S.natural; Voice.rate = { slow: 0.98, medium: 1.1, fast: 1.2 }[S.speed] || 1; if (S[VOICE_KEY]) Voice.setVoice(S[VOICE_KEY]); }
 // Game speed: answer time, dramatic pauses, and whether the host reads the options aloud
 const timeFactor = () => ({ slow: 1.3, medium: 0.75, fast: 0.6 }[S.speed] || 1);
-const paceFactor = () => ({ slow: 1.2, medium: 0.6, fast: 0.4 }[S.speed] || 1);
+const paceFactor = () => ({ slow: 1, medium: 0.35, fast: 0.2 }[S.speed] || 1);
 const isFast = () => S.speed === 'fast';
 const readOptions = () => S.readAnswers && S.voice && S.speed === 'slow';
 
@@ -556,7 +556,7 @@ function voiceLabel(v) {
   return `${acc} ${VOICE_INFO[m[2]] || m[2]} · ${m[3] === 'network' ? 'HD' : 'Offline'}`;
 }
 
-const APP_VERSION = '1.4';
+const APP_VERSION = '1.5';
 const webFilesVersion = () => (window.Native && Native.webVersion ? Native.webVersion() : 'web');
 const CREATOR = { name: 'Diogo Spinola', site: 'www.diogospinola.com', url: 'https://www.diogospinola.com' };
 
@@ -652,6 +652,8 @@ const INFO = {
   clock: { mini: true, title: 'Stop the Clock', icon: '⏱️', music: 'tension', rules: 'Stop the clock at exactly the right time. But the clock disappears, so you have to count in your head!' },
   zoom: { mini: true, title: "What's That?", icon: '🔎', music: 'think', rules: 'A picture starts super zoomed in and slowly zooms out. The sooner you guess what it is, the more you score!' },
   logo: { mini: true, title: 'Logo Lab', icon: '🏷️', music: 'think', rules: 'A famous brand appears in its colours with the symbol from its logo. More clues pop up as time runs out. Guess early on your phone for more points!' },
+  echo: { mini: true, title: 'Simon Sequence', icon: '🟢', music: null, rules: 'Watch the colours light up on the TV, then repeat them on your phone in the same order. Every round adds one more, and they get faster! You have two hearts.' },
+  gp: { mini: true, title: 'Grand Prix', icon: '🏁', music: 'lightning', rules: 'Steer your car with the arrows on your phone! Dodge the traffic and the oil, grab the coins, and drive over the turbo strips. First across the line wins!' },
   clash: { mini: true, title: 'Colour Clash', icon: '🎨', music: 'lightning', rules: 'A colour word appears in a different colour. Tap the colour of the INK on your phone, not what the word says. Fastest wins! Careful: sometimes the rule flips.' },
   turbo: { mini: true, title: 'Turbo Race', icon: '🏎️', music: 'lightning', rules: 'Race your car to the finish! Watch the gauge on your phone and tap BOOST when the marker is in the green. Perfect timing is a huge burst of speed, but miss it and you stall!' },
   hangman: { mini: true, title: 'Hangman', icon: '🔤', music: 'think', rules: 'A secret word is hiding on the TV. Guess letters on your phone: every right letter scores, but every wrong one builds the gallows. Work together to save him before time runs out!' },
@@ -674,13 +676,16 @@ const LINES = {
   timeUp: ["Time's up!", "And that's time!", 'Pencils down!'],
 };
 
-const MINIS = ['simon', 'spot', 'odd', 'reflex', 'count', 'mash', 'potato', 'clock', 'zoom', 'memory', 'hilo', 'logo', 'clash', 'balloon', 'hangman', 'turbo'];
+const NEW_MINIS = ['echo', 'gp'];   // each one is dealt first until it has been played once
+const MINIS = ['echo', 'gp', 'simon', 'spot', 'odd', 'reflex', 'count', 'mash', 'potato', 'clock', 'zoom', 'memory', 'hilo', 'logo', 'clash', 'balloon', 'hangman', 'turbo'];
 function buildPlan() {
   let plan = PLANS[S.length] || PLANS.standard;
   // deal out mini-games: none twice in a game, and ones you did not play last time come first
   const last = JSON.parse(localStorage.getItem('qnl_lastminis') || '[]');
   const pool = shuffle(MINIS.filter(m => m !== 'logo' && (m !== 'potato' || players.length > 1)));
   pool.sort((a, b) => last.includes(a) - last.includes(b));
+  const met = JSON.parse(localStorage.getItem('qnl_metminis') || '[]'), fresh = m => NEW_MINIS.includes(m) && !met.includes(m);
+  pool.sort((a, b) => fresh(b) - fresh(a));
   // Logo Lab is a favourite: it gets one of the mini-game slots every game
   const slots = plan.map((s, i) => s === 'mini' ? i : -1).filter(i => i >= 0), star = slots.length ? pick(slots) : -1;
   let k = 0; plan = plan.map((s, i) => i === star ? 'logo' : s === 'mini' ? pool[k++ % pool.length] : s);
@@ -747,6 +752,8 @@ function runSegment(seg) {
     case 'balloon': return roundBalloon(seg.n);
     case 'hangman': return roundHangman(seg.n);
     case 'turbo': return roundTurbo(seg.n);
+    case 'echo': return roundEcho(seg.n);
+    case 'gp': return roundGrandPrix(seg.n);
     case 'race': return roundRace(seg.n);
     case 'memory': return roundMemory(seg.n);
     case 'hilo': return roundHilo(seg.n);
@@ -861,7 +868,7 @@ function questionHtml(q, header) {
 }
 async function revealOptions(q, read) {
   const plates = $$('.ans');
-  for (let i = 0; i < plates.length; i++) { plates[i].classList.add('show'); Sound.sfx('move'); await sleep(170); }
+  for (let i = 0; i < plates.length; i++) { plates[i].classList.add('show'); Sound.sfx('move'); await sleep(S.speed === 'slow' ? 170 : 100); }
   if (read && readOptions()) await say(q.options.map((o, i) => `${LETTERS[i]}: ${o}.`).join(' '), { rate: 1.05 });
 }
 const plate = i => $(`.ans[data-i="${i}"]`);
@@ -876,7 +883,7 @@ function unfreezeAll() { players.forEach(p => { if (p.flags.frozen) { p.flags.fr
 async function askEveryone(q, o) {
   setMain(questionHtml(q, qHeader(o.title, o.counter, o.level)));
   Sound.sfx('whoosh');
-  await sleep(500);
+  await sleep(S.speed === 'slow' ? 500 : 250);
   const active = players.filter(p => !isFrozen(p));
   players.filter(isFrozen).forEach(p => { view(p, 'watch', { icon: '❄️', title: 'You are FROZEN!', text: 'You can\'t answer this one. Brrr!' }); setStatus(p, 'bad', '❄️'); });
   const answers = new Map();
@@ -897,11 +904,11 @@ async function askEveryone(q, o) {
     if (answers.size >= active.filter(x => x.connected).length) { g.open(); Voice.stop(); } // all in: cut the host off
   };
   // now and then the host gives a shout-out to whoever picked this topic as a favourite
-  if (G.favInfo && !isFast() && Math.random() < 0.55) await say(Host.line('favQ', G.favInfo));
+  if (G.favInfo && !isFast() && Math.random() < (S.speed === 'slow' ? 0.55 : 0.2)) await say(Host.line('favQ', G.favInfo));
   G.favInfo = null;
   // open answering while the host reads the question
   const readP = say(q.emoji ? q.text : q.text);
-  await sleep(600);
+  await sleep(S.speed === 'slow' ? 600 : 300);
   start = performance.now();
   active.forEach(p => view(p, 'choices', { q: q.text, emoji: q.emoji, options: q.options, removed: [], label: o.title }));
   g = gate(total + 60000); // real timer starts after reading
@@ -912,7 +919,7 @@ async function askEveryone(q, o) {
   if (Clock.tasks.has(g.task)) { g.task.left = total; g.task.total = total; timerUI(g, total); }
   const res = await g.promise;
   handler = null;
-  if (res === 'timeout' && answers.size < active.length) { Sound.sfx('timeUp'); if (S.speed === 'slow') await say(Host.line('timeUp')); else await sleep(500); }
+  if (res === 'timeout' && answers.size < active.length) { Sound.sfx('timeUp'); if (S.speed === 'slow') await say(Host.line('timeUp')); else await sleep(250); }
   players.forEach(p => { if (!answers.has(p) && !isFrozen(p)) view(p, 'watch', { icon: '⌛', title: 'Too late!', text: 'Watch the TV for the answer…' }); });
   return { answers, total };
 }
@@ -921,7 +928,7 @@ async function askEveryone(q, o) {
 async function suspense() {
   if (isFast()) return;
   if (S.speed === 'slow') { await say(Host.line('answerIs')); Sound.sfx('drumroll', 1.2); await sleep(1300); }
-  else { Sound.sfx('drumroll', 1); await sleep(900); }
+  else { Sound.sfx('drumroll', 0.7); await sleep(650); }
 }
 async function revealEveryone(q, answers, total, base, speed) {
   // everyone answered: no drumroll, straight to the answer (slow games keep the build-up)
@@ -945,15 +952,19 @@ async function revealEveryone(q, answers, total, base, speed) {
     }
   }
   if (right.length) { Sound.sfx('correct'); flash(true); } else Sound.sfx('wrong');
-  const ans = `${LETTERS[q.correct]}: ${q.options[q.correct]}.`;
-  if (!right.length) await say(`${ans} ${Host.line('nobody')}`);
-  else if (right.length === players.length && players.length > 1) await say(`${ans} ${Host.line('everyone')}`);
-  else if (right.length === 1) await say(`${ans} ${Host.line('correctSolo', { name: right[0].name })}`);
+  const seenIt = sleep(S.speed === 'slow' ? 2400 : isFast() ? 1100 : 1600);   // however short the host's line is, everyone gets time to read the answer
+  seenIt.catch(() => {});
+  // the answer is lit up on screen: outside slow games the host only reads it out when nobody knew it
+  const ans = right.length && S.speed !== 'slow' ? '' : `${LETTERS[q.correct]}: ${q.options[q.correct]}. `;
+  if (!right.length) await say(`${ans}${Host.line('nobody')}`);
+  else if (right.length === players.length && players.length > 1) await say(`${ans}${Host.line('everyone')}`);
+  else if (right.length === 1) await say(`${ans}${Host.line('correctSolo', { name: right[0].name })}`);
   else {
     const fastest = [...answers].filter(([p, a]) => a.i === q.correct).sort((x, y) => x[1].ms - y[1].ms)[0][0];
-    await say(`${ans} ${Host.line('correctSome', { names: listNames(right.map(p => p.name)) })}${speed && !isFast() ? ' ' + Host.line('fastest', { name: fastest.name }) : ''}`);
+    await say(`${ans}${Host.line('correctSome', { names: listNames(right.map(p => p.name)) })}${speed && S.speed === 'slow' ? ' ' + Host.line('fastest', { name: fastest.name }) : ''}`);
   }
   unfreezeAll();
+  await seenIt;
   await rest(1100);
   clearStatus();
 }
@@ -1006,7 +1017,7 @@ const COUNT_SETS = [
   [['🍕', 'pizzas'], ['🍔', 'burgers'], ['🌭', 'hot dogs'], ['🍟', 'fries']],
   [['🎈', 'balloons'], ['🎁', 'presents'], ['🎂', 'cakes'], ['🎉', 'party poppers']],
 ];
-const COUNT_CFG = { 1: { cols: 5, rows: 3, show: 4200, types: 2 }, 2: { cols: 6, rows: 4, show: 3600, types: 3 }, 3: { cols: 8, rows: 4, show: 2700, types: 4 }, 4: { cols: 9, rows: 5, show: 2400, types: 4 } };
+const COUNT_CFG = { 1: { cols: 4, rows: 3, show: 4200, types: 2 }, 2: { cols: 5, rows: 3, show: 3400, types: 3 }, 3: { cols: 6, rows: 4, show: 2900, types: 3 }, 4: { cols: 7, rows: 4, show: 2600, types: 4 } };
 async function roundCount(count) {
   await roundCard('count');
   Sound.playMusic('think');
@@ -1018,7 +1029,7 @@ async function roundCount(count) {
     const others = set.filter(s => s[0] !== emo);
     const grid = shuffle([...Array(n).fill(emo), ...Array.from({ length: cells - n }, () => pick(others)[0])]);
     const tellFirst = lvl <= 2;
-    const gridHtml = (show, hit) => `<div class="countgrid" style="grid-template-columns:repeat(${cfg.cols},1fr)">${grid.map(e => `<div class="cell ${show ? '' : 'hidden'} ${hit && e === emo ? 'hit' : ''}">${show ? e : '❓'}</div>`).join('')}</div>`;
+    const gridHtml = (show, hit) => `<div class="countgrid" style="--cols:${cfg.cols};--rows:${cfg.rows}">${grid.map(e => `<div class="cell ${show ? '' : 'hidden'} ${hit && e === emo ? 'hit' : ''}">${show ? e : '❓'}</div>`).join('')}</div>`;
     const head = qHeader('Quick Count', `${i + 1} of ${count}`, lvl);
     setMain(`<div class="qs">${head}<div class="statusline" style="font-size:52px">${tellFirst ? `Count the ${emo} ${esc(name)}!` : '👀 Remember everything you see!'}</div><div id="cg">${gridHtml(false)}</div></div>`);
     watchAll('Quick Count', 'Look at the TV! 👀', '👀');
@@ -1207,7 +1218,7 @@ async function roundOrder(count) {
     const total = 35000 * timeFactor();
     if (subs.size < active.filter(x => x.connected).length) { g = gate(total); timerUI(g, total); await g.promise; }
     handler = null;
-    if (!isFast()) { Sound.sfx('drumroll', 1); await sleep(900); }
+    if (!isFast()) { Sound.sfx('drumroll', 0.7); await sleep(650); }
     // animate into correct order
     const rows = $$('#ol .oitem'), h = 122;
     rows.forEach((el, k) => { const target = +el.dataset.k; el.style.transform = `translateY(${(target - k) * h}px)`; });
@@ -1583,7 +1594,7 @@ async function roundSimon(turns) {
 const LOOKALIKE = [['🍎', '🍏'], ['😀', '😃'], ['⭐', '🌟'], ['🚗', '🚙'], ['🐟', '🐠'], ['🌲', '🌳'], ['🙂', '🙃'], ['🌕', '🌝'], ['🐝', '🐞'],
   ['🌸', '🌺'], ['🏀', '⚽'], ['🐳', '🐋'], ['🍊', '🍑'], ['🐥', '🐤'], ['🌙', '🌛'], ['🐶', '🐕'], ['🐱', '🐈'], ['🍩', '🍪'], ['🎈', '🎀'], ['🦋', '🐛'],
   ['🍇', '🍒'], ['🐸', '🐢'], ['🌽', '🥕'], ['🐧', '🐦'], ['🏠', '🏡'], ['🍰', '🎂'], ['🐭', '🐹'], ['🦁', '🐯'], ['🍕', '🍔'], ['🚀', '🛸']];
-const SPOT_CFG = { 1: { cols: 4, rows: 3, diffs: 2 }, 2: { cols: 5, rows: 3, diffs: 3 }, 3: { cols: 5, rows: 4, diffs: 3 }, 4: { cols: 6, rows: 4, diffs: 4 } };
+const SPOT_CFG = { 1: { cols: 3, rows: 3, diffs: 2 }, 2: { cols: 4, rows: 3, diffs: 3 }, 3: { cols: 4, rows: 4, diffs: 3 }, 4: { cols: 5, rows: 4, diffs: 4 } };
 function makeSpot(lvl) {
   const cfg = SPOT_CFG[lvl], n = cfg.cols * cfg.rows;
   const pairs = shuffle(LOOKALIKE).slice(0, Math.min(8, Math.ceil(n / 2)));
@@ -1604,7 +1615,7 @@ async function roundSpot(pictures) {
   for (let r = 0; r < pictures; r++) {
     const lvl = groupLevel(r), { cfg, a, b, diffs } = makeSpot(lvl);
     const rid = ++miniId;
-    const grid = (cells, id, label) => `<div class="spotpic"><div class="spotlbl">${label}</div><div class="spotgrid" id="${id}" style="grid-template-columns:repeat(${cfg.cols},1fr)">${cells.map((e, i) => `<div class="cell" data-i="${i}">${e}</div>`).join('')}</div></div>`;
+    const grid = (cells, id, label) => `<div class="spotpic"><div class="spotlbl">${label}</div><div class="spotgrid" id="${id}" style="--cols:${cfg.cols};--rows:${cfg.rows}">${cells.map((e, i) => `<div class="cell" data-i="${i}">${e}</div>`).join('')}</div></div>`;
     setMain(`<div class="qs">${qHeader('Spot the Difference', `Picture ${r + 1} of ${pictures}`, lvl, `<div class="qcount">🔍 ${diffs.length} differences</div>`)}
       <div class="spotwrap">${grid(a, 'sa', 'Picture A')}${grid(b, 'sb', 'Picture B')}</div><div class="statusline" id="status">📱 Tap the differences on your phone!</div></div>`);
     Sound.sfx('reveal');
@@ -1685,7 +1696,7 @@ async function roundOdd(count) {
   for (let k = 0; k < count; k++) {
     const lvl = groupLevel(k), o = makeOdd(lvl, k), rid = ++miniId;
     setMain(`<div class="qs">${qHeader('Odd One Out', `${k + 1} of ${count}`, lvl)}<div class="statusline" style="font-size:56px">${esc(o.prompt)}</div>
-      <div class="oddgrid" id="og" style="grid-template-columns:repeat(${o.cols},1fr)">${o.cells.map((e, i) => `<div class="cell" data-i="${i}">${e}</div>`).join('')}</div><div class="statusline" id="status"></div></div>`);
+      <div class="oddgrid" id="og" style="--cols:${o.cols};--rows:${Math.ceil(o.cells.length / o.cols)}">${o.cells.map((e, i) => `<div class="cell" data-i="${i}">${e}</div>`).join('')}</div><div class="statusline" id="status"></div></div>`);
     Sound.sfx('whoosh');
     const order = [], wrong = new Set(), t0 = performance.now();
     const total = 12000 * timeFactor(), g = gate(total); timerUI(g, total);

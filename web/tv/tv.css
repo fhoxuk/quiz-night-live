@@ -322,7 +322,9 @@ body { font-family: 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; col
 .howto li { margin-left: 40px; }
 
 /* quick count + name that tune */
-.countgrid { width: 1560px; margin: 24px auto 0; display: grid; gap: 12px; }
+.countgrid { width: 1700px; margin: 24px auto 0; display: grid; gap: 16px; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); }
+.countgrid .cell { height: min(210px, calc((800px - 16px * var(--rows)) / var(--rows))); font-size: min(120px, calc(800px / var(--cols))); }
+.countgrid .cell.hidden { font-size: 64px; }
 .cell { height: 118px; display: flex; align-items: center; justify-content: center; font-size: 78px; border-radius: 20px; background: rgba(255,255,255,.08); border: 2px solid rgba(255,255,255,.12); animation: popin .3s both; }
 .cell.hidden { font-size: 50px; opacity: .35; }
 .cell.hit { background: rgba(47, 224, 122, .35); border-color: var(--ok); box-shadow: 0 0 24px rgba(47,224,122,.6); }
@@ -354,14 +356,14 @@ body { font-family: 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; col
 .simonpads { display: grid; grid-template-columns: repeat(4, 220px); gap: 40px; }
 .spad { height: 220px; border-radius: 40px; border: 6px solid rgba(255,255,255,.6); background: radial-gradient(circle at 35% 30%, rgba(255,255,255,.4), var(--sc) 55%); opacity: .55; transition: all .3s; }
 .spad.on { opacity: 1; transform: scale(1.12); box-shadow: 0 0 80px var(--sc); border-color: #fff; }
-.spotwrap { display: flex; gap: 70px; justify-content: center; margin-top: 30px; }
-.spotpic { width: 820px; }
+.spotwrap { display: flex; gap: 50px; justify-content: center; margin-top: 30px; }
+.spotpic { width: 850px; min-width: 0; }
 .spotlbl { text-align: center; font-size: 40px; font-weight: 900; color: var(--gold); margin-bottom: 14px; }
-.spotgrid { display: grid; gap: 10px; padding: 18px; border-radius: 28px; background: rgba(255,255,255,.07); border: 4px solid rgba(255,255,255,.25); }
-.spotgrid .cell { height: 190px; font-size: 110px; animation: none; }
+.spotgrid { display: grid; gap: 12px; padding: 18px; border-radius: 28px; background: rgba(255,255,255,.07); border: 4px solid rgba(255,255,255,.25); grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); }
+.spotgrid .cell { height: min(215px, calc((770px - 12px * var(--rows)) / var(--rows))); font-size: min(125px, calc(520px / var(--cols))); animation: none; }
 .spotgrid .cell.hit { animation: blinkok .35s steps(2) 4; }
-.oddgrid { width: 1400px; margin: 50px auto 0; display: grid; gap: 22px; }
-.oddgrid .cell { height: 230px; font-size: 160px; }
+.oddgrid { width: 1400px; margin: 34px auto 0; display: grid; gap: 20px; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); }
+.oddgrid .cell { height: min(250px, calc((780px - 20px * var(--rows)) / var(--rows))); font-size: min(170px, calc(560px / var(--rows))); }
 .cell.dimcell { opacity: .25; }
 #scorebar .floatpts { left: -70px; top: 20px; }
 
@@ -416,8 +418,9 @@ body { font-family: 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; col
 .times small { font-size: 26px; opacity: .8; }
 .zoomwin { width: 1100px; height: 760px; margin: 30px auto 0; border-radius: 40px; overflow: hidden; background: radial-gradient(circle, #fff, #cfd8ff); border: 8px solid var(--gold); display: flex; align-items: center; justify-content: center; }
 .zoomemo { font-size: 560px; line-height: 1; transform: scale(6); }
-.memrow { display: flex; gap: 26px; justify-content: center; margin-top: 50px; }
-.memcard { position: relative; width: 230px; height: 260px; border-radius: 28px; background: linear-gradient(180deg, #2c3fc0, #121c66); border: 5px solid rgba(255,255,255,.4); display: flex; align-items: center; justify-content: center; font-size: 150px; animation: popin .4s both; }
+.memrow { display: flex; gap: 26px; justify-content: center; }
+#mr { margin: auto 0; }
+.memcard { position: relative; width: 262px; height: 320px; border-radius: 28px; background: linear-gradient(180deg, #2c3fc0, #121c66); border: 5px solid rgba(255,255,255,.4); display: flex; align-items: center; justify-content: center; font-size: 168px; animation: popin .4s both; }
 .memcard.shut { background: linear-gradient(180deg, #5b2c9e, #2a1260); font-size: 110px; }
 .memcard.ok { border-color: var(--ok); box-shadow: 0 0 40px rgba(47,224,122,.6); }
 .memcard .mn { position: absolute; top: 10px; left: 16px; font-size: 34px; font-weight: 900; color: var(--gold); }

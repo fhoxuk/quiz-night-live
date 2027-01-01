@@ -262,7 +262,7 @@ const Voice = (() => {
             if (browserVoice) u.voice = browserVoice;
             u.lang = browserVoice ? browserVoice.lang : isPT() ? 'pt-PT' : 'en-GB';
             u.rate = pr; u.pitch = pp;
-            if (last) { u.onend = done; u.onerror = done; }
+            if (last) { u.onend = done; u.onerror = e => (/cancel|interrupt/.test(e.error) ? done() : setTimeout(done, est * 0.5)); }
             speechSynthesis.speak(u);
           } else if (last) setTimeout(done, est);
         });
