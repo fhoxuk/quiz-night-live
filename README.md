@@ -105,6 +105,8 @@ This produces `QuizNightLive.apk` in this folder (it needs JDK 17 and the Androi
 
 `build-pc-zip.cmd` makes `QuizNightPC.zip`, the Windows download with Java inside. Both files go on the GitHub release; www.diogospinola.com/quiznight links to the newest one.
 
+**Counting games:** `countGame()` in `web/tv/tv.js` fetches a tiny file from the `counters` pre-release when a game starts or finishes, and GitHub counts the downloads. Nothing about the players is sent. The totals are at www.diogospinola.com/quiznight/stats. Do not delete that release or replace its files: the counts would start again from zero.
+
 ## 🎙️ The host's natural voice
 
 The host's lines, players' names included, are read by a Microsoft neural voice (Duarte in European Portuguese, Ryan in British English). The game asks `https://quiznight.diogospinola.com/voice` (`/voice` in `server/RelayServer.java`) for each line, and keeps it on the device so that it plays at once next time, even offline. If a line doesn't arrive within 1.6 seconds, the backup takes over: George's recorded clips in English, or the device's own voice. **Settings → Natural online voice** turns it off.

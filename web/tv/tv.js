@@ -445,7 +445,7 @@ function closeMenu() { $('#overlay').classList.remove('show'); $('#overlay').inn
 
 function togglePause() { if (G.paused) closeMenu(); else pause(); }
 function pause() {
-  G.paused = true; Clock.paused = true; Voice.stop(); Sound.duck(true);
+  G.paused = true; Clock.paused = true; Voice.stop(); Sound.hush(true);
   Net.send('*', { t: 'paused', on: true });
   openMenu('Paused', [
     [ICON('play') + 'Resume', closeMenu],
@@ -456,7 +456,7 @@ function pause() {
     [ICON('stop') + 'End game', () => { closeMenu(); abortGame('end'); }],
   ]);
 }
-function resume() { G.paused = false; Clock.paused = false; Sound.duck(false); Net.send('*', { t: 'paused', on: false }); }
+function resume() { G.paused = false; Clock.paused = false; Sound.hush(false); Net.send('*', { t: 'paused', on: false }); }
 function abortGame(kind) { G.abort = kind; handler = null; Voice.stop(); Clock.flush(); }
 
 // ================================================================ SCREENS
@@ -695,12 +695,23 @@ function buildPlan() {
 }
 function nextScoringSeg() { for (let i = G.segIdx + 1; i < G.plan.length; i++) if (G.plan[i].name !== 'wheel') return i; return G.plan.length - 1; }
 
+// How many games are played: each one started or finished fetches a tiny file whose downloads GitHub counts.
+// That is all there is: no names, scores, settings or device ids. Nothing happens without internet.
+function countGame(what) {
+  try {
+    if (navigator.webdriver || /Headless/.test(navigator.userAgent)) return;   // automatic tests
+    const where = window.Native ? 'tv' : /(^|\.)(diogospinola|onrender)\.com$/.test(location.hostname) ? 'online' : 'pc';
+    fetch(`${COUNTERS}${what}-${where}.txt`, { mode: 'no-cors', cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer' }).catch(() => { });
+  } catch (e) { }
+}
+const COUNTERS = 'https://github.com/fhoxuk/quiz-night-live/releases/download/counters/';
 async function startGame() {
   if (G.phase !== 'lobby') return;
   if (!players.length) { toast('Join on your phone first! Scan the QR code.'); Sound.sfx('wrong'); return; }
   G.phase = 'game'; G.abort = null; G.usedNow = new Set(); G.plan = buildPlan(); G.segIdx = -1; G.lastOrder = null; G.lastLeader = null;
   players.forEach(p => { p.score = 0; p.shown = 0; p.flags = {}; p.view = null; });
   renderScorebar();
+  countGame('started');
   dealLuckyTopics();
   players.forEach(p => view(p, 'watch', { title: 'Get ready!', icon: '🎬', text: p.luckyFav ? `Your lucky-dip 4th topic, picked at random: ${CAT_ICON[p.luckyFav] || '🎲'} ${CATEGORIES[p.luckyFav]}` : 'The show is about to begin. Watch the TV!' }));
   try {
@@ -2622,7 +2633,7 @@ async function tellJoke() {
 
 // ---------------------------------------------------------------- FINALE
 async function finale() {
-  G.phase = 'podium'; handler = null;
+  G.phase = 'podium'; handler = null; countGame('finished');
   const sorted = players.slice().sort((a, b) => b.score - a.score);
   Sound.stopMusic(0.5);
   setMain(`<div class="roundcard"><div class="icon">🏆</div><div class="logo">And the winner is…</div></div>`);

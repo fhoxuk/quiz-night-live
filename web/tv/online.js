@@ -74,7 +74,10 @@ const Online = (() => {
   // a phone said hello: tell it the mode, and if online give it the current picture
   function hello(connId) {
     Net.send(connId, { t: 'online', on: active() });
-    if (active()) pushAll(connId);
+    if (active()) {
+      pushAll(connId);
+      Net.send(connId, { t: 'snd', k: 'sound', f: 'setVolumes', a: [S.music / 10, S.sfx / 10] });   // the host's volume settings
+    }
   }
 
   // ------------------------------------------------------------ the host plays too
@@ -181,7 +184,8 @@ const Online = (() => {
     voiceQuiet = v;
     Sound.setVolumes(S.music / 10, S.sfx / 10);   // re-applied through the wrapper above
   }
-  ['sfx', 'sting', 'playMusic', 'playMelody', 'stopMusic', 'duck', 'setVolumes'].forEach(n => relay(Sound, n, 'sound'));
+  // not 'duck': every device dips its own music for its own voice, as no two voices end a sentence at the same moment
+  ['sfx', 'sting', 'playMusic', 'playMelody', 'stopMusic', 'hush', 'setVolumes'].forEach(n => relay(Sound, n, 'sound'));
   ['say', 'stop'].forEach(n => relay(Voice, n, 'voice'));
 
   // ------------------------------------------------------------ open mic (voice chat)

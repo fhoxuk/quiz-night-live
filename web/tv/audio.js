@@ -5,6 +5,8 @@ const Sound = (() => {
   let ctx, master, comp, musicBus, musicDuck, sfxBus, reverbIn, noiseBuf;
   let musicVol = 0.6, sfxVol = 0.8;
   let custom = { music: {}, sfx: {} };
+  // How loud the music is at full volume. In a browser it used to be exactly as loud as the host; the TV's own speakers and voice sit differently.
+  const MUSIC = window.Native ? 0.55 : 0.3;
   const N = (m) => 440 * Math.pow(2, (m - 69) / 12);
 
   function init() {
@@ -18,7 +20,7 @@ const Sound = (() => {
     comp.connect(ctx.destination);
     master = ctx.createGain(); master.gain.value = 0.9; master.connect(comp);
     musicDuck = ctx.createGain(); musicDuck.connect(master);
-    musicBus = ctx.createGain(); musicBus.gain.value = musicVol * 0.55; musicBus.connect(musicDuck);
+    musicBus = ctx.createGain(); musicBus.gain.value = musicVol * MUSIC; musicBus.connect(musicDuck);
     sfxBus = ctx.createGain(); sfxBus.gain.value = sfxVol; sfxBus.connect(master);
     // live reverb: a cheap filtered echo (the real convolver reverb is only used when pre-rendering)
     reverbIn = ctx.createGain(); reverbIn.gain.value = 0.32;
@@ -169,13 +171,19 @@ const Sound = (() => {
   function setVolumes(m, s) {
     musicVol = m; sfxVol = s;
     if (!ctx) return;
-    musicBus.gain.setTargetAtTime(m * 0.55, now(), 0.1);
+    musicBus.gain.setTargetAtTime(m * MUSIC, now(), 0.1);
     sfxBus.gain.setTargetAtTime(s, now(), 0.1);
   }
-  function duck(on) {
+  // The music dips while this device's host voice speaks (duck) and while the game is paused (hush).
+  let ducked = false, hushed = false;
+  function dip() {
     if (!ctx) return;
-    musicDuck.gain.setTargetAtTime(on ? 0.35 : 1, now(), on ? 0.08 : 0.4);
+    const low = ducked || hushed, g = musicDuck.gain, t = now();
+    g.cancelScheduledValues(t);
+    g.setTargetAtTime(low ? 0.16 : 1, low ? t : t + 0.3, low ? 0.07 : 0.45);   // a short wait on the way up: no pumping between two sentences
   }
+  function duck(on) { ducked = on; dip(); }
+  function hush(on) { hushed = on; dip(); }
 
   // ---------------------------------------------------------------- voices
   function env(g, t, a, peak, d, sus, r, end) {
@@ -679,5 +687,5 @@ const Sound = (() => {
     return t - start + 0.4;
   }
 
-  return { init, sfx, sting, playMusic, playMelody, stopMusic, setVolumes, duck, get ready() { return !!ctx && ctx.state === 'running'; }, get current() { return cur && cur.name; }, get ctx() { return ctx; } };
+  return { init, sfx, sting, playMusic, playMelody, stopMusic, setVolumes, duck, hush, get ready() { return !!ctx && ctx.state === 'running'; }, get current() { return cur && cur.name; }, get ctx() { return ctx; } };
 })();
