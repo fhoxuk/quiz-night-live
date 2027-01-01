@@ -109,7 +109,7 @@ This produces `QuizNightLive.apk` in this folder (it needs JDK 17 and the Androi
 
 ## 🎙️ The host's natural voice
 
-The host's lines, players' names included, are read by a Microsoft neural voice (Duarte in European Portuguese, Ryan in British English). The game asks `https://quiznight.diogospinola.com/voice` (`/voice` in `server/RelayServer.java`) for each line, and keeps it on the device so that it plays at once next time, even offline. If a line doesn't arrive within 1.6 seconds, the backup takes over: George's recorded clips in English, or the device's own voice. **Settings → Natural online voice** turns it off.
+The host's lines, players' names included, are read by a Microsoft neural voice (Duarte in European Portuguese, Ryan in British English). The game asks `https://quiznight.diogospinola.com/voice` (`/voice` in `server/RelayServer.java`) for each line, and keeps it on the device so that it plays at once next time. **Settings → Natural online voice** turns it off.
 
 
 A standard game is about 9,300 characters (about 16,000 as Microsoft bills it, measured in both languages), so the free 500,000 a month is about 30 games. A line that comes too late is shown but not spoken; after three in a row, or when the month is used up, the device's own voice reads everything.
