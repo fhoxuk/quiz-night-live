@@ -10,8 +10,6 @@ services:
     healthCheckPath: /healthz
     autoDeploy: true
     envVars:
-      # The host's natural voice (see README). Typed into Render's dashboard, never stored here.
-      - key: AZURE_SPEECH_KEY
-        sync: false
+      # Optional natural voice: add AZURE_SPEECH_KEY by hand in Render, under Environment (see README). Never store it here.
       - key: AZURE_SPEECH_REGION
         value: westeurope
