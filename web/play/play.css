@@ -392,3 +392,6 @@ body.online main { padding-bottom: calc(80px + env(safe-area-inset-bottom)); }
 /* docked inside the host's TV screen (?embed=1): a narrow panel, no TV copy */
 body.embed main { padding-bottom: calc(80px + env(safe-area-inset-bottom)); }
 body.embed header { padding-top: 8px; }
+.getapp { display: inline-flex; align-items: center; gap: 8px; margin-top: 18px; padding: 12px 16px; color: inherit; opacity: .8; font-size: 15px; font-weight: 700; text-decoration: none; border-radius: 14px; }
+.getapp:hover, .getapp:focus-visible { opacity: 1; background: rgba(255,255,255,.08); }
+.getapp .ic { width: 20px; height: 20px; }

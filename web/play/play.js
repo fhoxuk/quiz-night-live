@@ -107,7 +107,8 @@ screens.room = data => {
       <div class="modes">
         <button class="mode" id="mLocal"><span class="mi">${ICON('home')}</span><b>Local</b><span>Everyone together, looking at the same screen</span></button>
         <button class="mode" id="mOnline"><span class="mi">${ICON('globe')}</span><b>Online</b><span>Play with friends anywhere, each on their own device</span></button>
-      </div></div>`);
+      </div>
+      <a class="getapp" href="/app">${ICON('tv')}Get the Android TV app</a></div>`);
     choose($('#mLocal'), pick('local', 'local'));
     choose($('#mOnline'), pick('online', 'online'));
     return;

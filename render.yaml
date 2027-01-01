@@ -9,3 +9,9 @@ services:
     dockerfilePath: ./Dockerfile
     healthCheckPath: /healthz
     autoDeploy: true
+    envVars:
+      # The host's natural voice (see README). Typed into Render's dashboard, never stored here.
+      - key: AZURE_SPEECH_KEY
+        sync: false
+      - key: AZURE_SPEECH_REGION
+        value: westeurope

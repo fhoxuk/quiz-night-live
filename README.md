@@ -101,6 +101,21 @@ build-apk.cmd
 ```
 This produces `QuizNightLive.apk` in this folder (it needs JDK 17 and the Android SDK, both already installed on this PC).
 
+## 🎙️ The host's natural voice
+
+The host's lines, players' names included, are read by a Microsoft neural voice (Duarte in European Portuguese, Ryan in British English). The game asks `https://quiznight.diogospinola.com/voice` (`/voice` in `server/RelayServer.java`) for each line, and keeps it on the device so that it plays at once next time, even offline. If a line doesn't arrive within 1.6 seconds, the backup takes over: George's recorded clips in English, or the device's own voice. **Settings → Natural online voice** turns it off.
+
+The server needs these environment variables. Without a key, `/voice` answers 503 and the game uses the backup.
+
+| Variable | Meaning |
+|---|---|
+| `AZURE_SPEECH_KEY` | Key of an Azure AI Speech resource. Never put it in the repo or the app |
+| `AZURE_SPEECH_REGION` | Its region, `westeurope` if not set |
+| `VOICE_PT`, `VOICE_EN` | Other voices, e.g. `pt-PT-RaquelNeural`, or `name\|style` for a voice with speaking styles |
+| `VOICE_MONTHLY_CHARS` | Stops after this many characters a month (450000), counted since the server last started |
+
+Each visitor can ask for 30 new lines a minute. Lines are never logged, because they can hold children's first names. `/app` leads to the newest APK on the GitHub releases page.
+
 ## Testing on a PC without the TV
 
 ```

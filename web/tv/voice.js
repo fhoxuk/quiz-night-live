@@ -1,4 +1,4 @@
-// Host voice. The host's lines are pre-recorded clips of a natural neural voice ("George", made on the PC with
+// Host voice. A natural online voice reads every line (see "the natural voice" below). Without it, the English host's lines are pre-recorded clips of a natural neural voice ("George", made on the PC with
 // dev/voice-studio, stored in web/voice/). A line is matched to clips word by word; any gap the clips don't cover
 // (a player's name, an odd number) is spoken by Android TV's own TextToSpeech (via the app bridge), or the browser's
 // speechSynthesis. say() returns a promise that resolves when done.
@@ -6,6 +6,7 @@ const Voice = (() => {
   const pending = new Map(), parts = new Map();
   let seq = 0, enabled = true, browserVoice = null, rate = 1.0, pitch = 1.0;
   const hasNative = () => typeof window.Native !== 'undefined' && Native.speak;
+  const hasSound = () => typeof Sound !== 'undefined';   // not window.Sound: audio.js declares it with const, which is not a property of window
 
   // Portuguese has no recorded clips: the TV's (or browser's) own European Portuguese voice reads everything
   const isPT = () => typeof I18N !== 'undefined' && I18N.pt;
@@ -62,7 +63,7 @@ const Voice = (() => {
       return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(36);
     }
     function audio() {
-      if (!window.Sound || !Sound.ctx) return null;
+      if (!hasSound() || !Sound.ctx) return null;
       ctx = Sound.ctx;
       return ctx.state === 'running' ? ctx : null;
     }
@@ -122,7 +123,90 @@ const Voice = (() => {
       await new Promise(res => { last.addEventListener('ended', res); setTimeout(res, (t - ctx.currentTime) * 1000 + 1500); });
     }
     function stop() { live.forEach(s => { try { s.stop(); } catch (e) { } }); live.clear(); }
-    return { plan, playRun, stop, get ready() { return !!keys; }, get count() { return keys ? keys.size : 0; } };
+    // one ready-made sound; resolves when it ends
+    function playBuffer(b) {
+      const s = ctx.createBufferSource(); s.buffer = b; s.connect(ctx.destination); s.start();
+      live.add(s);
+      return new Promise(res => { s.onended = () => { live.delete(s); res(); }; setTimeout(res, b.duration * 1000 + 1500); });
+    }
+    return { plan, playRun, playBuffer, audio, stop, get ready() { return !!keys; }, get count() { return keys ? keys.size : 0; } };
+  })();
+
+  // ------------------------------------------------------------------------------------------ the natural voice
+  // Every line, names included, is read by a neural voice on the game's own server (server/RelayServer.java, /voice).
+  // Each line is kept on this device, so next time it plays at once and without internet. When a line can't be had
+  // quickly, the recorded clips or the device's own voice take over, and the game never waits long.
+  const Net = (() => {
+    let url = 'https://quiznight.diogospinola.com/voice';
+    try { url = localStorage.getItem('qnl_voice_url') || url; } catch (e) { }
+    const WAIT = 1600, KEEP = 1500;
+    let on = true, misses = 0, restUntil = 0;
+    const mem = new Map();    // line -> promise of its audio file
+    // IndexedDB rather than the Cache API: the PC version runs from a plain http address, where that one is missing
+    const db = new Promise(res => {
+      try {
+        const r = indexedDB.open('qnl_voice', 1);
+        r.onupgradeneeded = () => r.result.createObjectStore('lines').createIndex('at', 'at');
+        r.onsuccess = () => res(r.result); r.onerror = r.onblocked = () => res(null);
+      } catch (e) { res(null); }
+    });
+    const idb = (mode, fn) => db.then(d => d && new Promise(res => {
+      try { const t = d.transaction('lines', mode), q = fn(t.objectStore('lines')); t.oncomplete = () => res(q && q.result); t.onerror = t.onabort = () => res(null); } catch (e) { res(null); }
+    }));
+    async function kept(id) {
+      const v = await idb('readonly', s => s.get(id));
+      if (!v) return null;
+      if (Date.now() - v.at > 864e5) idb('readwrite', s => s.put({ b: v.b, at: Date.now() }, id));   // still in use
+      return v.b;
+    }
+    async function keep(id, b) {
+      await idb('readwrite', s => s.put({ b, at: Date.now() }, id));
+      const n = await idb('readonly', s => s.count());
+      if (n > KEEP) { let k = n - KEEP + 50; idb('readwrite', s => { s.index('at').openCursor().onsuccess = e => { const c = e.target.result; if (c && k-- > 0) { c.delete(); c.continue(); } }; }); }
+    }
+    const idOf = (text, r) => (isPT() ? 'pt' : 'en') + '|' + r + '|' + text;
+    const rateOf = opts => (Math.round((opts.rate || 1) * rate * 20) / 20).toFixed(2);
+    function file(text, r) {
+      const id = idOf(text, r);
+      if (!mem.has(id)) {
+        const p = (async () => {
+          const have = await kept(id);
+          if (have) return have;
+          if (Date.now() < restUntil) throw new Error('resting');
+          const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 75000);   // a sleeping server needs a minute to wake
+          try {
+            const a = await fetch(url + '?l=' + (isPT() ? 'pt' : 'en') + '&r=' + r + '&t=' + encodeURIComponent(text), { signal: ctl.signal });
+            if (a.status === 429) { restUntil = Date.now() + 4000; misses = 0; throw new Error('busy'); }   // too many lines a minute: only a short break
+            if (!a.ok) throw new Error('voice ' + a.status);
+            const b = await a.arrayBuffer();
+            misses = 0; restUntil = 0; keep(id, b);
+            return b;
+          } catch (e) { if (e.message !== 'busy' && ++misses >= 2) restUntil = Date.now() + 45000; throw e; }
+          finally { clearTimeout(t); }
+        })();
+        p.catch(() => mem.delete(id));
+        mem.set(id, p);
+        if (mem.size > 60) mem.delete(mem.keys().next().value);
+      }
+      return mem.get(id);
+    }
+    // the free server sleeps when nobody plays: knock as soon as the game opens, so it is awake for the first line
+    setTimeout(() => { if (on && enabled) fetch(url.replace(/voice$/, 'healthz'), { mode: 'no-cors' }).catch(() => { }); }, 2500);
+    const usable = text => on && text.length <= 400 && !!Clips.audio();
+    return {
+      /** The line's sound if it can be had in time, else null. */
+      async line(text, opts) {
+        if (!usable(text)) return null;
+        try {
+          const b = await Promise.race([file(text, rateOf(opts)), new Promise((_, no) => setTimeout(no, WAIT, new Error('slow')))]);
+          const c = Clips.audio(); if (!c) return null;
+          return await new Promise((res, rej) => c.decodeAudioData(b.slice(0), res, rej));
+        } catch (e) { return null; }
+      },
+      /** Fetches a line that will be needed soon. */
+      prep(text, opts = {}) { text = clean(text); if (text && enabled && usable(text)) file(text, rateOf(opts)).catch(() => { }); },
+      set on(v) { on = v; }, get on() { return on; }, get resting() { return Date.now() < restUntil; },
+    };
   })();
 
   // ------------------------------------------------------------------------------------------ the TV's own voice
@@ -190,18 +274,21 @@ const Voice = (() => {
     text = clean(text);
     if (!enabled || !text || mute()) return new Promise(r => setTimeout(r, (opts.silentMs != null ? opts.silentMs : Math.min(2600, 500 + text.length * 25)) / (window.QNL_SPEED || 1)));
     const id = 'v' + (++seq);
-    if (window.Sound) Sound.duck(true);
-    const plan = Clips.plan(text);
+    if (hasSound()) Sound.duck(true);
     return new Promise(resolve => {
       const finish = () => {
         if (!pending.has(id)) return;
         pending.delete(id);
-        if (!pending.size && window.Sound) Sound.duck(false);
+        if (!pending.size && hasSound()) Sound.duck(false);
         resolve();
       };
       pending.set(id, finish);
       const alive = () => pending.has(id);
       (async () => {
+        const natural = opts.device || opts.offline ? null : await Net.line(text, opts);
+        if (!alive()) return;
+        if (natural) { await Clips.playBuffer(natural); return; }
+        const plan = opts.device ? null : Clips.plan(text);
         if (!plan) { await speakTts(text, opts, opts.flat); return; }
         for (let i = 0; i < plan.length && alive();) {
           if (plan[i].tts) { await speakTts(plan[i].words.join(' '), opts, true); i++; continue; }
@@ -224,6 +311,8 @@ const Voice = (() => {
     _done(id) { const f = parts.get(id) || pending.get(id); if (f) f(); },
     set enabled(v) { enabled = v; if (!v) stop(); }, get enabled() { return enabled; },
     set rate(v) { rate = +v || 1; }, get rate() { return rate; },
+    prep: Net.prep,
+    set natural(v) { Net.on = v; }, get natural() { return Net.on; },
     get clips() { return Clips.count; },
     _preferred: '',
   };

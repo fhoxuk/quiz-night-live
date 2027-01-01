@@ -134,6 +134,7 @@ public class RelayServer {
         h.setDaemon(true);
         h.start();
         log("Quiz Night web relay on port " + port + ", serving " + root + "   TV: http://localhost:" + port + "/tv/");
+        log(voice.ready() ? "Natural voice: on (" + voice.region + ")" : "Natural voice: off (no AZURE_SPEECH_KEY)");
         while (true) {
             Socket s = ss.accept();
             Thread t = new Thread(() -> handle(s), "qnl-conn");
@@ -239,6 +240,8 @@ public class RelayServer {
                 if (path.equals("/healthz")) { writeSimple(out, 200, "OK"); continue; }
                 if (path.equals("/rooms.json")) { writeJson(out, publicRooms()); continue; }
                 if (path.equals("/update/manifest.json")) { writeJson(out, manifest); continue; }
+                if (path.equals("/voice")) { serveVoice(out, s, headers, query); continue; }
+                if (path.equals("/app")) { writeRedirect(out, APP_URL); continue; }   // the Android TV app
                 serveFile(out, path, parts[0]);
                 String conn = headers.get("connection");
                 if (conn != null && conn.equalsIgnoreCase("close")) { s.close(); return; }
@@ -290,6 +293,13 @@ public class RelayServer {
         synchronized (out) { out.write(head.getBytes(StandardCharsets.UTF_8)); out.write(b); out.flush(); }
     }
 
+    static final String APP_URL = "https://github.com/fhoxuk/quiz-night-live/releases/latest/download/QuizNightLive.apk";
+
+    static void writeRedirect(OutputStream out, String to) throws IOException {
+        out.write(("HTTP/1.1 302 Found\r\nLocation: " + to + "\r\nContent-Length: 0\r\n\r\n").getBytes(StandardCharsets.UTF_8));
+        out.flush();
+    }
+
     static void writeSimple(OutputStream out, int code, String text) throws IOException {
         byte[] b = text.getBytes(StandardCharsets.UTF_8);
         String head = "HTTP/1.1 " + code + " " + text + "\r\nContent-Type: text/plain\r\nContent-Length: " + b.length + "\r\n\r\n";
@@ -331,6 +341,124 @@ public class RelayServer {
         }
         if (c == -1 && b.size() == 0) return null;
         return b.toString(StandardCharsets.UTF_8);
+    }
+
+    // ------------------------------------------------------------------ the host's natural voice
+    // GET /voice?l=pt|en&r=1.1&t=<line>  -> audio/ogg (Opus), made by Azure AI Speech and kept in memory for the next time.
+    // The key stays here, in the server's environment, and never reaches the game or the APK. Settings:
+    //   AZURE_SPEECH_KEY, AZURE_SPEECH_REGION   without them /voice answers 503 and the game uses the device's own voice
+    //   VOICE_PT, VOICE_EN                      voice names, e.g. pt-PT-DuarteNeural; "name|style" adds a speaking style
+    //   VOICE_MONTHLY_CHARS                     stop after this many characters in a calendar month (since the last restart)
+    // Lines can hold players' first names, so their text is never logged.
+    static final int VOICE_MAX_CHARS = 400, VOICE_CACHE_BYTES = 30_000_000, VOICE_IP_PER_MINUTE = 30;
+
+    static String env(String k, String def) { String v = System.getenv(k); return v == null || v.trim().isEmpty() ? def : v.trim(); }
+
+    static class VoiceError extends Exception {
+        private static final long serialVersionUID = 1;
+        final int code;
+        VoiceError(int code, String m) { super(m); this.code = code; }
+    }
+
+    final class VoiceService {
+        final String key = env("AZURE_SPEECH_KEY", ""), region = env("AZURE_SPEECH_REGION", "westeurope");
+        final String endpoint = env("AZURE_SPEECH_ENDPOINT", "https://" + region + ".tts.speech.microsoft.com/cognitiveservices/v1");
+        final long monthly = Long.parseLong(env("VOICE_MONTHLY_CHARS", "450000"));
+        final java.net.http.HttpClient http = java.net.http.HttpClient.newBuilder().connectTimeout(java.time.Duration.ofSeconds(5)).build();
+        final java.util.LinkedHashMap<String, byte[]> cache = new java.util.LinkedHashMap<>(256, .75f, true);   // least recently used first
+        final Map<String, java.util.concurrent.CompletableFuture<byte[]>> making = new ConcurrentHashMap<>();       // one request per line, however many ask
+        final Map<String, int[]> perIp = new HashMap<>();
+        long cacheBytes, used, minute;
+        String month = "";
+
+        boolean ready() { return !key.isEmpty(); }
+
+        byte[] get(String lang, String rate, String text, String ip) throws VoiceError {
+            if (!ready()) throw new VoiceError(503, "No voice here");
+            text = text == null ? "" : text.replaceAll("[\\p{Cntrl}\\s]+", " ").trim();
+            if (text.isEmpty() || text.length() > VOICE_MAX_CHARS || !(lang.equals("pt") || lang.equals("en"))) throw new VoiceError(400, "Bad request");
+            double r;
+            try { r = Math.max(0.8, Math.min(1.4, Double.parseDouble(rate))); } catch (Exception e) { r = 1; }
+            if (Double.isNaN(r)) r = 1;
+            int percent = (int) Math.round((r - 1) * 20) * 5;   // steps of 5%, so that the same line is not made twice
+            String id = lang + percent + ":" + text;
+            java.util.concurrent.CompletableFuture<byte[]> f, mine = new java.util.concurrent.CompletableFuture<>();
+            synchronized (this) {
+                byte[] hit = cache.get(id);
+                if (hit != null) return hit;
+                f = making.get(id);
+                if (f == null) { allow(ip, text.length()); making.put(id, mine); }
+            }
+            if (f == null) {
+                f = mine;
+                try {
+                    byte[] audio = make(lang, percent, text);
+                    synchronized (this) {
+                        cache.put(id, audio); cacheBytes += audio.length;
+                        for (java.util.Iterator<byte[]> i = cache.values().iterator(); cacheBytes > VOICE_CACHE_BYTES && i.hasNext(); ) { cacheBytes -= i.next().length; i.remove(); }
+                    }
+                    mine.complete(audio);
+                } catch (Throwable e) {
+                    mine.completeExceptionally(e);
+                } finally { making.remove(id); }
+            }
+            try { return f.get(20, java.util.concurrent.TimeUnit.SECONDS); }
+            catch (java.util.concurrent.ExecutionException e) { if (e.getCause() instanceof VoiceError) throw (VoiceError) e.getCause(); throw new VoiceError(502, "Voice failed"); }
+            catch (Exception e) { throw new VoiceError(504, "Voice too slow"); }
+        }
+
+        /** Only new lines count: at most VOICE_IP_PER_MINUTE a minute from one address, and the monthly allowance. */
+        private void allow(String ip, int chars) throws VoiceError {
+            String m = java.time.YearMonth.now(java.time.ZoneOffset.UTC).toString();
+            if (!m.equals(month)) { month = m; used = 0; }
+            if (used + chars > monthly) throw new VoiceError(429, "Monthly allowance used");
+            long now = System.currentTimeMillis() / 60_000;
+            if (now != minute) { minute = now; perIp.clear(); }
+            if (++perIp.computeIfAbsent(ip, k -> new int[1])[0] > VOICE_IP_PER_MINUTE) throw new VoiceError(429, "Too many lines");
+            used += chars;
+        }
+
+        private byte[] make(String lang, int percent, String text) throws VoiceError {
+            String[] v = (lang.equals("pt") ? env("VOICE_PT", "pt-PT-DuarteNeural") : env("VOICE_EN", "en-GB-RyanNeural")).split("\\|");
+            String body = "<prosody rate=\"" + (percent < 0 ? "" : "+") + percent + "%\">" + xml(text) + "</prosody>";
+            if (v.length > 1) body = "<mstts:express-as style=\"" + xml(v[1]) + "\">" + body + "</mstts:express-as>";
+            String ssml = "<speak version=\"1.0\" xmlns=\"http://www.w3.org/2001/10/synthesis\" xmlns:mstts=\"http://www.w3.org/2001/mstts\" xml:lang=\""
+                    + (lang.equals("pt") ? "pt-PT" : "en-GB") + "\"><voice name=\"" + xml(v[0]) + "\">" + body + "</voice></speak>";
+            java.net.http.HttpRequest q = java.net.http.HttpRequest.newBuilder(java.net.URI.create(endpoint)).timeout(java.time.Duration.ofSeconds(15))
+                    .header("Ocp-Apim-Subscription-Key", key).header("Content-Type", "application/ssml+xml")
+                    .header("X-Microsoft-OutputFormat", "ogg-24khz-16bit-mono-opus").header("User-Agent", "quiz-night")
+                    .POST(java.net.http.HttpRequest.BodyPublishers.ofString(ssml)).build();
+            try {
+                java.net.http.HttpResponse<byte[]> a = http.send(q, java.net.http.HttpResponse.BodyHandlers.ofByteArray());
+                byte[] b = a.body();
+                if (a.statusCode() != 200 || b.length < 100 || b[0] != 'O' || b[1] != 'g') {
+                    log("voice: the speech service answered " + a.statusCode() + " (" + b.length + " bytes)");
+                    throw new VoiceError(a.statusCode() == 429 ? 429 : 502, "Voice failed");
+                }
+                return b;
+            } catch (IOException | InterruptedException e) { log("voice: " + e.getClass().getSimpleName()); throw new VoiceError(502, "Voice failed"); }
+        }
+    }
+
+    final VoiceService voice = new VoiceService();
+
+    static String xml(String s) { return s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\"", "&quot;"); }
+
+    /** The visitor's address: behind the hosting proxy (Render uses Cloudflare) the proxy's own header, which visitors can't fake. */
+    static String clientIp(Socket s, Map<String, String> headers) {
+        for (String k : new String[]{"cf-connecting-ip", "x-forwarded-for"}) { String f = headers.get(k); if (f != null && !f.isEmpty()) return f.split(",")[0].trim(); }
+        return s.getInetAddress().getHostAddress();
+    }
+
+    void serveVoice(OutputStream out, Socket s, Map<String, String> headers, Map<String, String> query) throws IOException {
+        int code = 200; byte[] b; String type = "audio/ogg";
+        try {
+            b = voice.get(query.getOrDefault("l", "en"), query.getOrDefault("r", "1"), query.get("t"), clientIp(s, headers));
+        } catch (VoiceError e) { code = e.code; b = e.getMessage().getBytes(StandardCharsets.UTF_8); type = "text/plain"; }
+        // any origin may read it: the TV and PC apps run the game from their own address
+        String head = "HTTP/1.1 " + code + (code == 200 ? " OK" : " Error") + "\r\nContent-Type: " + type + "\r\nContent-Length: " + b.length
+                + "\r\nAccess-Control-Allow-Origin: *\r\nCache-Control: " + (code == 200 ? "public, max-age=604800" : "no-store") + "\r\n\r\n";
+        synchronized (out) { out.write(head.getBytes(StandardCharsets.UTF_8)); out.write(b); out.flush(); }
     }
 
     // ------------------------------------------------------------- WebSocket
