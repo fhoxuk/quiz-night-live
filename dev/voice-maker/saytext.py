@@ -48,7 +48,11 @@ def say(t, lang):
 def bare(t, lang):
     """Only the letters, to compare what was asked for with what speech recognition heard."""
     t = unicodedata.normalize('NFD', say(t, lang).lower()); t = ''.join(c for c in t if not unicodedata.combining(c))
-    return re.sub(r'[^a-z]', '', t)
+    t = re.sub(r'[^a-z]', '', t)
+    if lang == 'en':   # the listener writes American spelling, and letters' names in its own way
+        t = {'aye': 'ay', 'hey': 'ay', 'sea': 'see', 'bea': 'bee', 'be': 'bee', 'okay': 'kay', 'el': 'ell', 'yew': 'you', 'you': 'you', 'queue': 'cue', 'tea': 'tee', 'pea': 'pee', 'ess': 'ess', 'are': 'ar', 'why': 'why'}.get(t, t)
+        for a, b in (('our', 'or'), ('metre', 'meter'), ('grey', 'gray'), ('theatre', 'theater'), ('centre', 'center'), ('ise', 'ize'), ('doughnut', 'donut'), ('whilst', 'while'), ('favourite', 'favorite'), ('tyre', 'tire'), ('jewellery', 'jewelry')): t = t.replace(a, b)
+    return t
 
 if __name__ == '__main__':
     import json, sys
