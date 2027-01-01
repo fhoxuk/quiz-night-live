@@ -249,7 +249,7 @@ public class RelayServer {
                 if (path.equals("/healthz")) { writeSimple(out, 200, "OK"); continue; }
                 if (path.equals("/rooms.json")) { writeJson(out, publicRooms()); continue; }
                 if (path.equals("/update/manifest.json")) { writeJson(out, manifest); continue; }
-                if (path.equals("/voice/ready")) { writeSimple(out, voice.ready() ? 200 : 503, voice.ready() ? "OK" : "OFF"); continue; }
+                if (path.equals("/voice/ready")) { boolean on = voice.open(); writeSimple(out, on ? 200 : 503, on ? "OK" : "OFF"); continue; }
                 if (path.equals("/voice")) { serveVoice(out, s, headers, query); continue; }
                 if (path.equals("/app")) { writeRedirect(out, APP_URL); continue; }   // the Android TV app
                 serveFile(out, path, parts[0]);
@@ -403,7 +403,17 @@ public class RelayServer {
         long cacheBytes, used, minute;
         String month = "";
 
+        private int refused; private long pausedUntil;   // the speech service keeps refusing (its free month is used up): players use their device's voice
+
         boolean ready() { return !key.isEmpty(); }
+        /** What the game asks before it lets this voice be the host. */
+        synchronized boolean open() {
+            boolean spent = java.time.YearMonth.now(java.time.ZoneOffset.UTC).toString().equals(month) && used + VOICE_MAX_CHARS > monthly;
+            return ready() && !spent && System.currentTimeMillis() > pausedUntil;
+        }
+        private synchronized void answered(boolean ok) {
+            if (ok) refused = 0; else if (++refused >= 5) { refused = 0; pausedUntil = System.currentTimeMillis() + 3_600_000L; log("voice: refused again and again, resting for an hour"); }
+        }
 
         byte[] get(String lang, String rate, String text, String ip) throws VoiceError {
             if (!ready()) throw new VoiceError(503, "No voice here");
@@ -419,7 +429,7 @@ public class RelayServer {
                 byte[] hit = cache.get(id);
                 if (hit != null) return hit;
                 f = making.get(id);
-                if (f == null) { allow(ip, text.length()); making.put(id, mine); }
+                if (f == null) { allow(ip, text.length() + 31); /* the prosody tag is billed too */ making.put(id, mine); }
             }
             if (f == null) {
                 f = mine;
@@ -462,6 +472,11 @@ public class RelayServer {
                     .POST(java.net.http.HttpRequest.BodyPublishers.ofString(ssml)).build();
             try {
                 java.net.http.HttpResponse<byte[]> a = http.send(q, java.net.http.HttpResponse.BodyHandlers.ofByteArray());
+                if (a.statusCode() == 429) {   // the free plan makes 20 lines a minute: one more try in a moment
+                    Thread.sleep(1200);
+                    a = http.send(q, java.net.http.HttpResponse.BodyHandlers.ofByteArray());
+                }
+                answered(a.statusCode() != 429 && a.statusCode() != 401 && a.statusCode() != 403);
                 byte[] b = a.body();
                 if (a.statusCode() != 200 || b.length < 100 || b[0] != 'O' || b[1] != 'g') {
                     log("voice: the speech service answered " + a.statusCode() + " (" + b.length + " bytes)");

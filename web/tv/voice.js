@@ -1,7 +1,7 @@
-// Host voice. A natural online voice reads every line (see "the natural voice" below). Without it, the English host's lines are pre-recorded clips of a natural neural voice ("George", made on the PC with
-// dev/voice-studio, stored in web/voice/). A line is matched to clips word by word; any gap the clips don't cover
-// (a player's name, an odd number) is spoken by Android TV's own TextToSpeech (via the app bridge), or the browser's
-// speechSynthesis. say() returns a promise that resolves when done.
+// Host voice: one voice at a time, never a mix. A natural online voice reads every line (see "the natural voice" below).
+// Without it, Android TV's own TextToSpeech (via the app bridge) or the browser's speechSynthesis reads every line.
+// say() returns a promise that resolves when done.
+// The recorded "George" clips (dev/voice-studio, web/voice/) are switched off, see USE_CLIPS.
 const Voice = (() => {
   const pending = new Map(), parts = new Map();
   let seq = 0, enabled = true, browserVoice = null, rate = 1.0, pitch = 1.0;
@@ -46,9 +46,11 @@ const Voice = (() => {
   // ------------------------------------------------------------------------------------------ recorded clips
   const Clips = (() => {
     const BASE = new URL('../voice/', (document.currentScript && document.currentScript.src) || location.href).href;
+    // Off: the clips know no names or odd numbers, so the device's voice had to fill the gaps and the host kept changing voice
+    const USE_CLIPS = false;
     let keys = null, maxWords = 40, ctx = null, live = new Set();
     const cache = new Map();
-    fetch(BASE + 'index.json').then(r => r.ok ? r.json() : null).then(j => {
+    if (USE_CLIPS) fetch(BASE + 'index.json').then(r => r.ok ? r.json() : null).then(j => {
       if (j && j.keys && j.keys.length) { keys = new Set(j.keys); maxWords = j.maxWords || 40; }
     }).catch(() => { });
 
@@ -134,13 +136,14 @@ const Voice = (() => {
 
   // ------------------------------------------------------------------------------------------ the natural voice
   // Every line, names included, is read by a neural voice on the game's own server (server/RelayServer.java, /voice).
-  // Each line is kept on this device, so next time it plays at once and without internet. When a line can't be had
-  // quickly, the recorded clips or the device's own voice take over, and the game never waits long.
+  // Each line is kept on this device, so next time it plays at once. A line that does not come in time is shown but not
+  // spoken: reading it with the device's voice would make the host change voice mid-game. After LOST such lines in a row
+  // the online voice is taken for lost, and the device's voice reads everything until the server is asked again.
   const Net = (() => {
     let url = 'https://quiznight.diogospinola.com/voice';
     try { url = localStorage.getItem('qnl_voice_url') || url; } catch (e) { }
-    const WAIT = 1600, KEEP = 1500;
-    let on = true, live = false, misses = 0, restUntil = 0;   // live: the voice server has answered. Until then no line is sent anywhere (lines can hold names)
+    const WAIT = 4000, KEEP = 1500, LOST = 3;
+    let on = true, live = false, lost = 0, misses = 0, restUntil = 0;   // live: the voice server has answered. Until then no line is sent anywhere (lines can hold names)
     const mem = new Map();    // line -> promise of its audio file
     // IndexedDB rather than the Cache API: the PC version runs from a plain http address, where that one is missing
     const db = new Promise(res => {
@@ -202,14 +205,21 @@ const Voice = (() => {
     setTimeout(knock, 2500);
     const usable = text => on && text.length <= 400 && !!Clips.audio();
     return {
+      /** True while the online voice is the host: no line may then be read by the device's voice. */
+      get host() { return on && live && !!Clips.audio(); },
       /** The line's sound if it can be had in time, else null. */
       async line(text, opts) {
-        if (!usable(text)) return null;
+        if (!live || !usable(text)) return null;
         try {
           const b = await Promise.race([file(text, rateOf(opts)), new Promise((_, no) => setTimeout(no, WAIT, new Error('slow')))]);
           const c = Clips.audio(); if (!c) return null;
-          return await new Promise((res, rej) => c.decodeAudioData(b.slice(0), res, rej));
-        } catch (e) { return null; }
+          const snd = await new Promise((res, rej) => c.decodeAudioData(b.slice(0), res, rej));
+          lost = 0;
+          return snd;
+        } catch (e) {
+          if (++lost >= LOST && live) { live = false; lost = 0; setTimeout(knock, 20 * 60000); }
+          return null;
+        }
       },
       /** Fetches a line that will be needed soon. */
       prep(text, opts = {}) { text = clean(text); if (text && enabled && usable(text)) file(text, rateOf(opts)).catch(() => { }); },
@@ -296,6 +306,7 @@ const Voice = (() => {
         const natural = opts.device || opts.offline ? null : await Net.line(text, opts);
         if (!alive()) return;
         if (natural) { await Clips.playBuffer(natural); return; }
+        if (!opts.device && !opts.offline && Net.host) { await new Promise(r => setTimeout(r, Math.min(2600, 500 + text.length * 25))); return; }   // late: captions only
         const plan = opts.device ? null : Clips.plan(text);
         if (!plan) { await speakTts(text, opts, opts.flat); return; }
         for (let i = 0; i < plan.length && alive();) {
