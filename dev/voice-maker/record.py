@@ -15,6 +15,7 @@ L = sorted(L, key=lambda x: (-len(x['t']), x['k']))[a.shard::a.of]   # every mac
 t0 = time.time(); torch.set_num_threads(os.cpu_count())
 from faster_whisper import WhisperModel
 ear = WhisperModel('small', device='cpu', compute_type='int8', cpu_threads=os.cpu_count())
+load = torch.load; torch.load = lambda *x, **k: load(*x, **{'map_location': 'cpu', **k})   # the English model was saved on a graphics card
 from chatterbox.tts import ChatterboxTTS
 m = ChatterboxTTS.from_pretrained('cpu'); m.prepare_conditionals(a.voice, exaggeration=0.7)
 inf = m.t3.inference; limit = [1000]
