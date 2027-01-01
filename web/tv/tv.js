@@ -542,11 +542,13 @@ function howToScreen() {
 // Friendly names for Google's TTS voices (e.g. en-gb-x-rjs-network → "British man 3 · HD")
 const VOICE_INFO = { gba: 'woman 1', gbb: 'man 1', gbc: 'woman 2', gbd: 'man 2', gbg: 'woman 3', rjs: 'man 3',
   iob: 'woman 1', iog: 'woman 2', iol: 'man 1', iom: 'man 2', sfg: 'woman 3', tpc: 'woman 4', tpd: 'man 3', tpf: 'woman 5' };
+let knownVoices = [];   // the last list that had the chosen voice: the app may be reloading its voices
 function voiceLabel(v) {
   if (!v) return 'Automatic';
+  const now = Voice.list(); if (now.includes(v)) knownVoices = now;
   if (I18N.pt) { // Google's pt-PT voices have code names (pt-pt-x-sfs-network): number them instead
-    const vs = Voice.list().filter(x => /-network$/.test(x) === /-network$/.test(v)), g = /-(network|local)$/.exec(v);
-    return g ? `Voz ${vs.indexOf(v) + 1} · ${g[1] === 'network' ? 'HD' : 'Offline'}` : v.replace(/^Microsoft /, '').replace(/ Online.*| - .*/, '') + (/natural/i.test(v) ? ' · Natural' : '');
+    const vs = knownVoices.filter(x => /-network$/.test(x) === /-network$/.test(v)), g = /-(network|local)$/.exec(v), n = vs.indexOf(v) + 1;
+    return g ? `Voz ${n || ''} · ${g[1] === 'network' ? 'HD' : 'Offline'}` : v.replace(/^Microsoft /, '').replace(/ Online.*| - .*/, '') + (/natural/i.test(v) ? ' · Natural' : '');
   }
   const m = /^en-(\w+)-x-(\w+)-(network|local)$/i.exec(v);
   if (!m) return v.length > 24 ? v.slice(0, 24) + '…' : v;
@@ -574,7 +576,6 @@ function aboutScreen() {
 function settingsScreen() {
   G.phase = 'settings';
   Sound.playMusic('lobby');
-  const voices = Voice.list();
   S.lang = I18N.lang;
   const rows = [
     ['Language', 'lang', Object.keys(I18N.LANGS), v => I18N.LANGS[v]],
@@ -585,7 +586,7 @@ function settingsScreen() {
     ['Spin the Wheel', 'wheel', [true, false], v => v ? 'On' : 'Off'],
     ['Host voice', 'voice', [true, false], v => v ? 'On' : 'Off'],
     ['Read answers aloud', 'readAnswers', [true, false], v => S.speed !== 'slow' ? 'Slow games only' : v ? 'On' : 'Off'],
-    ['Voice', VOICE_KEY, ['', ...voices], voiceLabel],
+    ['Voice', VOICE_KEY, null, voiceLabel],
     ['Music volume', 'music', [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10], v => v ? v : 'Off'],
     ['Sound effects', 'sfx', [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10], v => v ? v : 'Off'],
   ];
@@ -595,9 +596,10 @@ function settingsScreen() {
     <div class="cats">${Object.entries(CATEGORIES).map(([k, n]) => `<div class="cat focusable" data-k="${k}">${n}</div>`).join('')}</div>
     <div class="actions"><div class="btn primary focusable" id="bDone">${ICON('check')}Done</div><div class="btn focusable" id="bReset">${ICON('refresh')}Reset question history (${Used.set.size} seen)</div><div class="btn focusable" id="bAbout">ℹ About</div></div></div></div>`);
   $$('.setrow').forEach((el, i) => {
-    const [, key, opts, label] = rows[i];
+    const [, key, fixed, label] = rows[i];
     const paint = () => { el.querySelector('.val').textContent = label(S[key]); };
     el._cycle = d => {
+      const opts = key === VOICE_KEY ? ['', ...Voice.list()] : fixed;   // voices can arrive after the screen opens
       let idx = opts.findIndex(o => String(o) === String(S[key])); if (idx < 0) idx = 0;
       S[key] = opts[(idx + d + opts.length) % opts.length];
       if (key === 'maxPlayers' && players.length > S.maxPlayers) S.maxPlayers = players.length;

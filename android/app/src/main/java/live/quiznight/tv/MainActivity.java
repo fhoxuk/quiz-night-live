@@ -41,7 +41,7 @@ public class MainActivity extends Activity {
     private final android.os.Handler ui = new android.os.Handler(android.os.Looper.getMainLooper());
     private static final long CHECK_EVERY_MS = 6 * 3600 * 1000L;
     private volatile boolean ttsReady;
-    private final List<Voice> englishVoices = new ArrayList<>();
+    private volatile List<Voice> englishVoices = new ArrayList<>();   // replaced as a whole, never edited: the page reads it from another thread
 
     @SuppressLint({"SetJavaScriptEnabled", "AddJavascriptInterface"})
     @Override
@@ -136,7 +136,7 @@ public class MainActivity extends Activity {
         final boolean pt = "pt".equals(voiceLang);
         final Locale fallback = pt ? new Locale("pt", "PT") : Locale.UK;
         try {
-            englishVoices.clear();
+            List<Voice> found = new ArrayList<>();
             Set<Voice> voices = tts.getVoices();
             if (voices != null) {
                 for (Voice v : voices) {
@@ -144,11 +144,12 @@ public class MainActivity extends Activity {
                     if (l != null && voiceLang.equals(l.getLanguage()) && v.getName().contains("-x-")
                             && (!pt || "PT".equals(l.getCountry()))   // Portugal, not Brazil
                             && !v.getFeatures().contains(TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED)) {
-                        englishVoices.add(v);
+                        found.add(v);
                     }
                 }
             }
-            Collections.sort(englishVoices, (a, b) -> a.getName().compareTo(b.getName()));
+            Collections.sort(found, (a, b) -> a.getName().compareTo(b.getName()));
+            englishVoices = found;
             Voice best = null;
             int bestScore = -1;
             for (Voice v : englishVoices) {
@@ -216,8 +217,9 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface public String voices() {
             StringBuilder sb = new StringBuilder("[");
-            for (int i = 0; i < englishVoices.size(); i++) {
-                Voice v = englishVoices.get(i);
+            List<Voice> list = englishVoices;
+            for (int i = 0; i < list.size(); i++) {
+                Voice v = list.get(i);
                 if (i > 0) sb.append(',');
                 sb.append("{\"name\":").append(GameServer.jsonString(v.getName()))
                   .append(",\"lang\":").append(GameServer.jsonString(v.getLocale().toString()))
