@@ -194,9 +194,10 @@ const Voice = (() => {
     // the free server sleeps when nobody plays: knock as soon as the game opens, so it is awake for the first line
     const knock = () => {
       if (live) return;
-      const again = () => setTimeout(knock, 90000);
-      if (!on || !enabled) { again(); return; }
-      fetch(url.replace(/voice$/, 'healthz')).then(r => r.ok ? r.text() : '').then(t => { live = t.trim() === 'OK'; if (!live) again(); }).catch(again);
+      const again = mins => setTimeout(knock, mins * 60000);
+      if (!on || !enabled) { again(2); return; }
+      // voice switched off there: ask again much later, so an idle TV does not keep the free server awake
+      fetch(url + '/ready').then(r => r.ok ? r.text() : '').then(t => { live = t.trim() === 'OK'; if (!live) again(120); }).catch(() => again(10));
     };
     setTimeout(knock, 2500);
     const usable = text => on && text.length <= 400 && !!Clips.audio();

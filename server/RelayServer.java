@@ -208,8 +208,9 @@ public class RelayServer {
             s.setTcpNoDelay(true);
             s.setSoTimeout(60_000);
             InputStream in = new BufferedInputStream(s.getInputStream());
-            OutputStream out = s.getOutputStream();
+            OutputStream raw = s.getOutputStream();
             while (true) {
+                OutputStream out = raw;
                 String requestLine = readLine(in);
                 if (requestLine == null || requestLine.isEmpty()) { s.close(); return; }
                 Map<String, String> headers = new HashMap<>();
@@ -222,6 +223,14 @@ public class RelayServer {
                 }
                 String[] parts = requestLine.split(" ");
                 if (parts.length < 2) { s.close(); return; }
+                // Nothing here takes a request body. One left unread would be glued to the next request on this connection,
+                // and behind the host's proxy that is another visitor's: so refuse it and hang up.
+                String len = headers.getOrDefault("content-length", "0");
+                if (!(parts[0].equals("GET") || parts[0].equals("HEAD")) || !len.equals("0") || headers.containsKey("transfer-encoding")) {
+                    raw.write("HTTP/1.1 405 Method Not Allowed\r\nAllow: GET, HEAD\r\nContent-Length: 0\r\nConnection: close\r\n\r\n".getBytes(StandardCharsets.UTF_8));
+                    raw.flush(); s.close(); return;
+                }
+                if (parts[0].equals("HEAD")) out = new HeadOnly(raw);
                 String target = parts[1], path = target;
                 Map<String, String> query = new HashMap<>();
                 int q = target.indexOf('?');
@@ -240,6 +249,7 @@ public class RelayServer {
                 if (path.equals("/healthz")) { writeSimple(out, 200, "OK"); continue; }
                 if (path.equals("/rooms.json")) { writeJson(out, publicRooms()); continue; }
                 if (path.equals("/update/manifest.json")) { writeJson(out, manifest); continue; }
+                if (path.equals("/voice/ready")) { writeSimple(out, voice.ready() ? 200 : 503, voice.ready() ? "OK" : "OFF"); continue; }
                 if (path.equals("/voice")) { serveVoice(out, s, headers, query); continue; }
                 if (path.equals("/app")) { writeRedirect(out, APP_URL); continue; }   // the Android TV app
                 serveFile(out, path, parts[0]);
@@ -249,6 +259,28 @@ public class RelayServer {
         } catch (IOException e) {
             try { s.close(); } catch (IOException ignored) { }
         }
+    }
+
+    /** Passes on a response's headers and drops its body: the answer to a HEAD request. */
+    static final class HeadOnly extends OutputStream {
+        private final OutputStream to;
+        private int seen = 0;   // how much of the blank line that ends the headers has gone by
+        HeadOnly(OutputStream to) { this.to = to; }
+        @Override public void write(int b) throws IOException {
+            if (seen == 4) return;
+            to.write(b);
+            seen = b == (seen % 2 == 0 ? '\r' : '\n') ? seen + 1 : b == '\r' ? 1 : 0;
+        }
+        @Override public void write(byte[] b, int off, int len) throws IOException {
+            java.io.ByteArrayOutputStream keep = new java.io.ByteArrayOutputStream();
+            for (int i = 0; i < len && seen < 4; i++) {
+                int v = b[off + i];
+                keep.write(v);
+                seen = v == (seen % 2 == 0 ? '\r' : '\n') ? seen + 1 : v == '\r' ? 1 : 0;
+            }
+            keep.writeTo(to);
+        }
+        @Override public void flush() throws IOException { to.flush(); }
     }
 
     void serveFile(OutputStream out, String path, String method) throws IOException {
