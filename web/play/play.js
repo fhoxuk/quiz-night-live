@@ -92,7 +92,7 @@ function render(screen, data) {
   (screens[screen] || screens.watch)(data);
 }
 
-screens.connecting = () => html(`<div class="center"><img class="logoimg" src="/img/logo.png" alt="Quiz Night"><div class="muted">Connecting to the TV…</div></div>`);
+screens.connecting = () => html(`<div class="center"><img class="logoimg" src="/img/logo.webp" alt="Quiz Night"><div class="muted">Connecting to the TV…</div></div>`);
 screens.notv = () => html(`<div class="center"><div class="big">${ICON('tv')}</div><h1>Waiting for the TV</h1><div class="muted">Open Quiz Night Live on the TV.</div></div>`);
 // Home page of the web version (no room code yet): big logo, then 🏠 Local or 🌍 Online,
 // then Host or Join. The TV app's own LAN server never shows this.
@@ -102,7 +102,7 @@ screens.room = data => {
   const pick = (s, k) => () => { if (k) sessionStorage.setItem('qnl_kind', k); clearInterval(screens.room.timer); render('room', { step: s, kind: k || kind }); };
   const back = () => `<button class="btn ghost back" id="back">${ICON('back')}Back</button>`;
   if (step === 'home') {
-    html(`<div class="home"><img class="logoimg homelogo" src="/img/logo.png" alt="Quiz Night">
+    html(`<div class="home"><img class="logoimg homelogo" src="/img/logo.webp" alt="Quiz Night">
       <div class="homeq">How are you playing tonight?</div>
       <div class="modes">
         <button class="mode" id="mLocal"><span class="mi">${ICON('home')}</span><b>Local</b><span>Everyone together, looking at the same screen</span></button>
@@ -114,7 +114,7 @@ screens.room = data => {
   }
   if (step === 'local' || step === 'online') {
     const local = step === 'local';
-    html(`<div class="home"><img class="logoimg homelogo small" src="/img/logo.png" alt="Quiz Night">
+    html(`<div class="home"><img class="logoimg homelogo small" src="/img/logo.webp" alt="Quiz Night">
       <div class="homeq">${local ? 'Local game' : 'Online game'}</div>
       <div class="modes">
         <a class="mode" href="/tv/?mode=${step}"><span class="mi">${ICON('tv')}</span><b>${local ? 'Host a game' : 'Create a room'}</b><span>${local ? 'Use this screen as the TV: open this on the TV, laptop or a laptop plugged into the TV' : 'This screen becomes the show. You get a link to send to your friends'}</span></a>
@@ -126,7 +126,7 @@ screens.room = data => {
   }
   // step 'join': type the code (online also lists public games)
   const online = kind !== 'local';
-  html(`<div class="home"><img class="logoimg homelogo small" src="/img/logo.png" alt="Quiz Night">
+  html(`<div class="home"><img class="logoimg homelogo small" src="/img/logo.webp" alt="Quiz Night">
     <div class="homeq">Enter the room code</div><div class="muted">${online ? 'Your friend can see it on their screen, or open their invite link.' : 'It\'s on the TV screen, under the QR code.'}</div>
     ${data.bad ? `<div class="muted" style="color:#ff8095;opacity:1">No game found with code <b>${esc(data.bad)}</b>. Check the code and try again.</div>` : ''}
     <input class="name" id="rc" maxlength="4" placeholder="ABCD" autocomplete="off" autocapitalize="characters" spellcheck="false" style="text-align:center;font-size:40px;letter-spacing:12px;text-transform:uppercase">
@@ -161,7 +161,7 @@ function profileForm(data, editing) {
   if (!profile.color || taken.includes(profile.color)) profile.color = Object.keys(COLORS).find(c => !taken.includes(c)) || 'blue';
   const cats = Object.entries(data.cats || {});
   profile.favs = (profile.favs || []).filter(k => !cats.length || (data.cats || {})[k]).slice(0, 3);
-  html(`<img class="logoimg" src="/img/logo.png" alt="Quiz Night">
+  html(`<img class="logoimg" src="/img/logo.webp" alt="Quiz Night">
     <label class="lbl">Your name</label><input class="name" id="nm" maxlength="14" placeholder="Type your name" value="${esc(profile.name)}" autocomplete="off">
     <label class="lbl">Your picture</label>
     <div class="selfie"><div class="selfprev" id="sp">${profile.photo ? `<img src="${profile.photo}" alt="">` : esc(profile.avatar)}</div>

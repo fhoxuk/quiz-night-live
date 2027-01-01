@@ -303,7 +303,7 @@ function renderScorebar() {
   const bar = $('#scorebar');
   if (G.phase === 'lobby' || G.phase === 'boot' || G.phase === 'podium' || !players.length) { sidebar(false); return; }
   sidebar(true);
-  bar.innerHTML = `<img class="sidelogo" src="../img/logo.png" alt="Quiz Night"><div class="sidehead">Leaderboard</div>` + players.map(p => `<div class="chip ${p.connected ? '' : 'off'}" data-cid="${esc(p.cid)}" style="--c:${colorHex(p.color)}">
+  bar.innerHTML = `<img class="sidelogo" src="../img/logo.webp" alt="Quiz Night"><div class="sidehead">Leaderboard</div>` + players.map(p => `<div class="chip ${p.connected ? '' : 'off'}" data-cid="${esc(p.cid)}" style="--c:${colorHex(p.color)}">
       <div class="rk"></div><div class="av">${av(p)}</div><div class="info"><div class="nm${p.name.length > 10 ? ' long' : ''}">${esc(p.name)}</div><div class="sc">${fmt(p.shown)}</div></div>
       <div class="badges">${badgesHtml(p)}</div><div class="st"></div></div>`).join('');
   sortSide();
@@ -462,7 +462,7 @@ function abortGame(kind) { G.abort = kind; handler = null; Voice.stop(); Clock.f
 // ================================================================ SCREENS
 function bootScreen() {
   G.phase = 'boot';
-  setMain(`<div class="splash"><img class="logoimg big" src="../img/logo.png" alt="Quiz Night"><div class="press">${window.Native ? 'Press OK to start' : matchMedia('(pointer: coarse)').matches ? 'Tap to start' : 'Click or press Enter to start'}</div></div>`, 'full');
+  setMain(`<div class="splash"><img class="logoimg big" src="../img/logo.webp" alt="Quiz Night"><div class="press">${window.Native ? 'Press OK to start' : matchMedia('(pointer: coarse)').matches ? 'Tap to start' : 'Click or press Enter to start'}</div></div>`, 'full');
   if (window.Native) setTimeout(() => { if (G.phase === 'boot') goLobby(); }, 3500);
 }
 
@@ -473,15 +473,10 @@ function joinUrl() {
   return { host, port, url: `http://${host}${port === '80' ? '' : ':' + port}` };
 }
 
-// Four game-show lobby tunes take turns: a new one each visit, and they rotate while you wait
-const LOBBY_TRACKS = ['welcome', 'lobby2', 'lobby3', 'lobby4']; // 'welcome' (the new tune) always opens the lobby
-let lobbyTrack = -1;
-function lobbyMusic() { lobbyTrack = (lobbyTrack + 1) % LOBBY_TRACKS.length; Sound.playMusic(LOBBY_TRACKS[lobbyTrack]); }
-setInterval(() => { if (G.phase === 'lobby' && LOBBY_TRACKS.includes(Sound.current)) lobbyMusic(); }, 100000);
 function goLobby() {
   Sound.init(); applySettings();
   G.phase = 'lobby'; G.abort = null; handler = null; Caption.clear();
-  lobbyTrack = -1; lobbyMusic(); // always open with the welcome tune
+  Sound.playMusic('lobby');
   renderScorebar();
   renderLobby();
   lobbyChanged();
@@ -505,7 +500,7 @@ function renderLobby(newP) {
   const ver = webFilesVersion();
   const code = `<h2>Join on your phone</h2><canvas id="qr"></canvas>`;
   setMain(`<div class="lobby">
-      <div class="rail panel"><img class="logoimg" src="../img/logo.png" alt="Quiz Night">
+      <div class="rail panel"><img class="logoimg" src="../img/logo.webp" alt="Quiz Night">
       ${j.room && OnlineMode() ? Online.joinCard(j)
         : j.room ? `<div class="joincard">${code}<div class="hint">Scan the code, or go to <b>${esc(j.host)}</b></div><div class="url roomcode">${esc(j.room)}</div></div>`
         : `<div class="joincard">${code}<div class="hint">Scan the code, or open your browser and type:</div><div class="url${(j.host + j.port).length > 16 ? ' long' : ''}">${esc(j.host)}${j.port === '80' ? '' : ':' + j.port}</div><div class="hint quiet">Phones must be on the same Wi-Fi as the TV</div></div>`}</div>
@@ -559,16 +554,17 @@ function voiceLabel(v) {
   return `${acc} ${VOICE_INFO[m[2]] || m[2]} · ${m[3] === 'network' ? 'HD' : 'Offline'}`;
 }
 
-const APP_VERSION = '1.2';
+const APP_VERSION = '1.3';
 const webFilesVersion = () => (window.Native && Native.webVersion ? Native.webVersion() : 'web');
 const CREATOR = { name: 'Diogo Spinola', site: 'www.diogospinola.com', url: 'https://www.diogospinola.com' };
 
 function aboutScreen() {
   G.phase = 'about';
-  setMain(`<div class="about panel gold"><img class="logoimg" src="../img/logo.png" alt="Quiz Night">
+  setMain(`<div class="about panel gold"><img class="logoimg" src="../img/logo.webp" alt="Quiz Night">
     <div class="abtext"><h2>Quiz Night</h2><div class="ver">Version ${APP_VERSION} · game files ${esc(webFilesVersion())}</div>
       <p>The family quiz show for your TV. Phones are the buzzers, the TV is the host.</p>
       <div class="by">Created by</div><div class="who">${CREATOR.name}</div><div class="site">${CREATOR.site}</div>
+      <div class="credits">Lobby music by Kevin MacLeod (incompetech.com), shortened: “Lobby Time”, “Funkorama”, “C-Funk”, “The Show Must Be Go”. Licensed under Creative Commons: By Attribution 4.0 (creativecommons.org/licenses/by/4.0)</div>
       <div class="abqr"><canvas id="abqr"></canvas><span>Scan to visit the website</span></div>
       <div class="btn primary focusable" id="bBack">◀ Back</div></div></div>`);
   try { QR.draw($('#abqr'), CREATOR.url, 6); } catch (e) { console.warn(e); }
@@ -577,7 +573,7 @@ function aboutScreen() {
 
 function settingsScreen() {
   G.phase = 'settings';
-  Sound.playMusic('menu');
+  Sound.playMusic('lobby');
   const voices = Voice.list();
   S.lang = I18N.lang;
   const rows = [
@@ -758,7 +754,7 @@ function runSegment(seg) {
 
 async function intro() {
   Sound.stopMusic(0.3);
-  setMain(`<div class="roundcard"><img class="logoimg intro" src="../img/logo.png" alt="Quiz Night"><div class="intro-row" id="introRow"></div></div>`);
+  setMain(`<div class="roundcard"><img class="logoimg intro" src="../img/logo.webp" alt="Quiz Night"><div class="intro-row" id="introRow"></div></div>`);
   // the big opening theme: the host comes in on the brass hit
   const t0 = Date.now(), ms = await Sound.sting('opening');
   if (ms) await sleep(S.speed === 'slow' ? 8100 : 4000);

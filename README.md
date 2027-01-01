@@ -90,7 +90,8 @@ Quiz Night v1.0, created by **Diogo Spinola**, [www.diogospinola.com](https://ww
 - **Use real music or sound effects:** put MP3s in `web/audio/` and list them in `web/audio/custom.json`, for example
   `{"music": {"lobby": "lobby.mp3", "think": "think.mp3"}, "sfx": {"correct": "ding.mp3"}}`.
   Music tracks: `lobby, think, tension, wheel, lightning, final, victory, menu`. Sound effects: `correct, wrong, buzz, reveal, fanfare, applause, drumroll, ...` (see `audio.js`).
-  Without these files, all music and sound is synthesized live.
+  Several files for one name take turns: `"lobby": ["a.mp3", "b.mp3"]`.
+- **Music credits:** the lobby plays shortened versions of "Lobby Time", "Funkorama", "C-Funk" and "The Show Must Be Go" by Kevin MacLeod (incompetech.com), licensed under [Creative Commons: By Attribution 4.0](https://creativecommons.org/licenses/by/4.0/). The credit on the About page has to stay. All other music and sound is synthesized live.
 - **Host voice:** the host is "George", a natural neural voice (Kokoro, Apache 2.0) recorded ahead of time into small clips in `web/voice/` (about 5,000 of them: every host line, rule, question and answer, the numbers 0-999 and about 300 common first names). The game stitches clips together and uses the TV's own text-to-speech only for words it has no clip for (an unusual name, for example). To re-record after adding questions, lines or your family's names (`NAMES` in `dev/voice-studio/harvest.js`): run `javac -d dev/build dev/VoiceStudio.java && java -cp dev/build VoiceStudio .`, open `http://localhost:8095/?auto` in Edge or Chrome (it needs a graphics card, WebGPU), and wait: only missing clips are made. Opening `http://localhost:8095/` instead plays samples of every available voice. Commit and push `web/voice/` and the TV picks the clips up by itself.
 
 ## Rebuilding the APK

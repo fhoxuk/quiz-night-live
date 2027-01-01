@@ -50,7 +50,8 @@ function Save-Banner($dst, $w, $h) {
 
 $img = Join-Path $root 'web\img'
 $res = Join-Path $root 'android\app\src\main\res'
-Save-Resized $logoSrc (Join-Path $img 'logo.png') 720
+# the game uses web/img/logo.webp: this PNG, converted in a browser (canvas.toBlob, image/webp, 0.9) because it is six times smaller
+Save-Resized $logoSrc (Join-Path $root 'art/logo-720.png') 720
 Save-Icon (Join-Path $img 'icon.png') 192
 Save-Icon (Join-Path $res 'mipmap-xhdpi\ic_launcher.png') 96
 Save-Icon (Join-Path $res 'mipmap-xxxhdpi\ic_launcher.png') 192

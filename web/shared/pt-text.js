@@ -140,6 +140,7 @@ Wheel off => Roda desligada
 Up to {n} players => Até {n} jogadores
 created by {name} => criado por {name}
 Created by => Criado por
+Lobby music by Kevin MacLeod (incompetech.com), shortened: “Lobby Time”, “Funkorama”, “C-Funk”, “The Show Must Be Go”. Licensed under Creative Commons: By Attribution 4.0 (creativecommons.org/licenses/by/4.0) => Música da entrada de Kevin MacLeod (incompetech.com), encurtada: “Lobby Time”, “Funkorama”, “C-Funk”, “The Show Must Be Go”. Licença Creative Commons: Atribuição 4.0 (creativecommons.org/licenses/by/4.0)
 Version {v} => Versão {v}
 game files {v} => ficheiros do jogo {v}
 Leaderboard => Classificação

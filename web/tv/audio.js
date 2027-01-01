@@ -154,12 +154,12 @@ const Sound = (() => {
   function prerenderAll() {
     cleanOld();
     renderFx('opening', []); renderTrack('showtime');
-    ['welcome', 'menu'].forEach(renderTrack);
+    ['menu'].forEach(renderTrack);
     [['correct', []], ['wrong', []], ['reveal', []], ['stinger', []], ['whoosh', []], ['cash', []], ['fanfare', []],
      ['drumroll', [1.2]], ['drumroll', [2]], ['drumroll', [1.5]], ['drumroll', [1.6]], ['drumroll', [1]], ['drumroll', [2.6]],
      ['applause', [2.5, 1]], ['applause', [4, 1.2]], ['applause', [2, 0.8]], ['shield', []], ['sadTrombone', []], ['timeUp', []], ['freeze', []]]
       .forEach(([n, a]) => renderFx(n, a));
-    ['calm1', 'calm2', 'calm3', 'calm4', 'think', 'lobby2', 'lobby3', 'lobby4', 'wheel', 'tension', 'lightning', 'final', 'victory'].forEach(renderTrack);
+    ['calm1', 'calm2', 'calm3', 'calm4', 'think', 'wheel', 'tension', 'lightning', 'final', 'victory'].forEach(renderTrack);
   }
   function playBuffer(buf, dest) { const s = ctx.createBufferSource(); s.buffer = buf; s.connect(dest); s.start(); return s; }
   const now = () => ctx.currentTime;
@@ -169,12 +169,10 @@ const Sound = (() => {
     if (!ctx) return;
     musicBus.gain.setTargetAtTime(m * 0.55, now(), 0.1);
     sfxBus.gain.setTargetAtTime(s, now(), 0.1);
-    if (fileMusic) fileMusic.volume = Math.min(1, m * 0.8);
   }
   function duck(on) {
     if (!ctx) return;
     musicDuck.gain.setTargetAtTime(on ? 0.35 : 1, now(), on ? 0.08 : 0.4);
-    if (fileMusic) fileMusic.volume = Math.min(1, musicVol * 0.8 * (on ? 0.4 : 1));
   }
 
   // ---------------------------------------------------------------- voices
@@ -316,17 +314,6 @@ const Sound = (() => {
     bars.forEach((b, i) => b.forEach(([s, m, l]) => { o[i * 16 + s] = [m, l]; }));
     return o;
   };
-  // "Welcome": the opening lobby tune. A singable vibraphone melody over warm electric-piano chords, soft bass and a light groove.
-  const WELCOME_MEL = buildMel([
-    [[0, 76, 3], [4, 79, 2], [6, 76, 2], [8, 74, 2], [10, 72, 2], [12, 76, 4]],              // Cmaj7
-    [[0, 76, 3], [4, 81, 2], [6, 79, 2], [8, 76, 4], [12, 72, 4]],                            // Am7
-    [[0, 74, 3], [4, 77, 2], [6, 76, 2], [8, 74, 2], [10, 72, 2], [12, 69, 4]],              // Dm7
-    [[0, 71, 4], [4, 74, 4], [8, 77, 3], [12, 76, 2], [14, 74, 2]],                           // G7
-    [[0, 72, 3], [4, 77, 2], [6, 81, 2], [8, 79, 4], [12, 77, 4]],                            // Fmaj7
-    [[0, 76, 3], [4, 79, 2], [6, 83, 2], [8, 81, 2], [10, 79, 2], [12, 76, 4]],              // Em7
-    [[0, 77, 3], [4, 76, 2], [6, 74, 2], [8, 72, 2], [10, 74, 2], [12, 76, 4]],              // Dm7
-    [[0, 74, 4], [4, 71, 4], [8, 67, 6]],                                                     // G7, settles back to the start
-  ]);
   // Calm in-game tunes: slow, no drums, soft piano chords, a gentle vibraphone tune and a round bass. They take turns during question rounds.
   const CALM1_MEL = buildMel([
     [[0, 74, 6], [8, 71, 4], [12, 69, 4]], [[0, 67, 4], [4, 71, 4], [8, 76, 8]], [[0, 72, 6], [8, 76, 4], [12, 74, 4]], [[0, 74, 8], [8, 78, 4], [12, 74, 4]],
@@ -351,9 +338,6 @@ const Sound = (() => {
     calm2: calm({ bpm: 76, chords: ['Fmaj7', 'Em7', 'Dm7', 'Cmaj7', 'Am7', 'Dm7', 'G7', 'Cmaj7'], mel: CALM2_MEL }),
     calm3: calm({ bpm: 88, chords: ['Am7', 'Dm7', 'G7', 'Cmaj7', 'Fmaj7', 'Dm7', 'E', 'Am7'], mel: CALM3_MEL }),
     calm4: calm({ bpm: 92, chords: ['C', 'Am', 'F', 'G', 'C', 'Em', 'F', 'G'], mel: CALM4_MEL }),
-    welcome: { bpm: 100, chords: ['Cmaj7', 'Am7', 'Dm7', 'G7', 'Fmaj7', 'Em7', 'Dm7', 'G7'], k: 'x.......x.x.....', kickVol: 0.5, s: '', snap: '....x.......x...', h: 'x.x.x.x.x.x.x.x.', hatVol: 0.4,
-      sb: 'x.....x.x...x...', ep: 'x.....x...x.....', epLen: 3, epVol: 0.075, mel: WELCOME_MEL, melVol: 0.13, pad: 0.035 },
-    lobby: { bpm: 112, chords: ['Cmaj7', 'Am7', 'Dm7', 'G7'], k: 'x.....x.x.......', s: '....x.......x...', h: 'x.x.x.x.x.x.x.xo', bass: 'x..x..x...x.x..x', arp: 'x.xxx.x.x.xx.x.x', arpOct: 24, pad: 0.06, clap: true },
     think: { bpm: 96, chords: ['Am', 'F', 'Dm', 'E'], k: 'x.......x.......', s: '', h: '..x...x...x...x.', bass: 'x.x.x.x.x.x.x.x.', arp: 'x...x...x...x...', arpOct: 24, pad: 0.07, pluckType: 'triangle' },
     tension: { bpm: 84, chords: ['Dm', 'Dm', 'Bb', 'E'], k: 'x..x............', s: '', h: '', bass: 'xxxxxxxxxxxxxxxx', arp: '', pad: 0.09, bassVol: 0.25 },
     wheel: { bpm: 132, chords: ['C', 'F', 'G', 'C'], k: 'x...x...x...x...', s: '....x.......x...', h: '..x...x...x...x.', bass: 'x...x.x.x...x.x.', arp: 'xxxxxxxxxxxxxxxx', arpOct: 24, pad: 0.04, clap: true },
@@ -361,9 +345,6 @@ const Sound = (() => {
     final: { bpm: 92, chords: ['Cm', 'Ab', 'Eb', 'Bb'], k: 'x.....x.x.......', s: '....x.......x...', h: 'x.x.x.x.x.x.x.x.', bass: 'x.....x.x.......', arp: 'x..x..x..x..x.x.', arpOct: 24, pad: 0.1, brass: true },
     victory: { bpm: 124, chords: ['C', 'G', 'Am', 'F'], k: 'x...x...x...x...', s: '....x.......x...', h: 'x.x.x.x.x.x.x.x.', bass: 'x.x...x.x.x...x.', arp: 'x.xxx.xxx.xxx.xx', arpOct: 24, pad: 0.07, clap: true, brass: true },
     showtime: { bpm: 120, chords: ['Cm', 'Ab', 'Fm', 'G'], k: 'x.....x.x...x...', s: '....x.......x..x', h: 'x.x.x.x.x.x.x.xo', bass: 'x.xxx.xxx.xxx.xx', arp: 'xxxxxxxxxxxxxxxx', arpOct: 24, pad: 0.08, brass: true, clap: true },
-    lobby2: { bpm: 128, chords: ['C', 'Am', 'F', 'G'], k: 'x...x...x...x...', s: '....x.......x...', h: 'x.xxx.xxx.xxx.xx', bass: 'x..xx..xx..xx..x', arp: '', stab: 'x..x..x.....x...', stabVol: 0.08, pad: 0.04, clap: true },
-    lobby3: { bpm: 104, chords: ['Dm7', 'G7', 'Dm7', 'Am7'], k: 'x..x..x...x..x..', s: '....x.......x...', h: 'xxxxxxxxxxxxxxxx', bass: 'x.xx..x.x.xx..x.', arp: 'x...x.xx..x.x...', arpOct: 24, pluckType: 'triangle', stab: '..........x..x..', pad: 0.05, clap: true },
-    lobby4: { bpm: 120, chords: ['Am', 'F', 'C', 'G'], k: 'x...x...x...x...', s: '....x.......x...', h: '..o...o...o...o.', bass: 'x.x.x.x.x.x.x.x.', arp: 'xxxxxxxxxxxxxxxx', arpOct: 24, bell: 'x.....x.....x...', pad: 0.06, clap: true },
     menu: { bpm: 100, chords: ['Fmaj7', 'Em7', 'Dm7', 'Cmaj7'], k: 'x.......x.......', s: '....x.......x...', h: '..x...x...x...x.', bass: 'x......x..x.....', arp: 'x...x.x...x.x...', arpOct: 24, pad: 0.07, pluckType: 'triangle' },
   };
   let cur = null, timer = null, nextTime = 0, step = 0, trackBus = null, fileMusic = null;
@@ -382,13 +363,8 @@ const Sound = (() => {
     if (cur && (cur.pool || cur.name) === req) return;
     const name = pickTrack(req), pool = POOLS[req] ? req : null;
     stopMusic(0.8);
-    if (custom.music[req] || custom.music[name]) {
-      fileMusic = new Audio('../audio/' + (custom.music[req] || custom.music[name]));
-      fileMusic.loop = true; fileMusic.volume = Math.min(1, musicVol * 0.8);
-      fileMusic.play().catch(() => {});
-      cur = { name, pool };
-      return;
-    }
+    const files = custom.music[req] || custom.music[name] || PLAYLISTS[req];
+    if (files) { const me = cur = { name, pool }; playFiles(req, [].concat(files), () => cur === me); return; }
     const tr = TRACKS[name];
     if (!tr) return;
     const me = cur = { name, tr, pool };
@@ -406,6 +382,31 @@ const Sound = (() => {
       return;
     }
     liveMusic(tr, myBus, fadeIn);
+  }
+  // Recorded music: the tracks of a playlist take turns, each from start to end. They run through the music bus, so the
+  // volume setting and the dip under the host's voice work as for everything else.
+  const PLAYLISTS = { lobby: ['lobby-time.ogg', 'funkorama.ogg', 'c-funk.ogg', 'show-must-be-go.ogg'] };
+  const listPos = {};
+  function playFiles(req, files, alive) {
+    const bus = trackBus = gn(1); bus.connect(musicBus);
+    let fails = 0;
+    const next = () => {
+      if (!alive()) return;
+      const i = listPos[req] = listPos[req] === undefined ? Math.floor(Math.random() * files.length) : (listPos[req] + 1) % files.length;
+      const a = fileMusic = new Audio('../audio/' + files[i]);
+      const src = ctx.createMediaElementSource(a); src.connect(bus);
+      let over = false;
+      const done = bad => {
+        if (over) return; over = true; src.disconnect();
+        if (!alive()) return;
+        fails = bad ? fails + 1 : 0;
+        if (fails < files.length) next();
+        else { stopMusic(0.1); playMusic('menu'); }  // no file plays on this device: the built-in tune instead
+      };
+      a.onended = () => done(false); a.onerror = () => done(true);
+      a.play().catch(e => { if (e && e.name === 'NotSupportedError') done(true); });
+    };
+    next();
   }
   function liveMusic(tr, myBus, fadeIn) {
     fadeIn();
@@ -447,9 +448,8 @@ const Sound = (() => {
   function stopMusic(fade = 0.6) {
     if (stingBus) { const b = stingBus; stingBus = null; b.gain.setValueAtTime(b.gain.value, now()); b.gain.exponentialRampToValueAtTime(0.0001, now() + fade); setTimeout(() => { try { b._src.stop(); } catch (e) { } b.disconnect(); }, fade * 1000 + 300); }
     if (fileMusic) {
-      const f = fileMusic; fileMusic = null;
-      const v0 = f.volume; let k = 0;
-      const iv = setInterval(() => { k++; f.volume = Math.max(0, v0 * (1 - k / 10)); if (k >= 10) { clearInterval(iv); f.pause(); } }, fade * 100);
+      const f = fileMusic; fileMusic = null; f.onended = f.onerror = null;
+      setTimeout(() => { f.pause(); f.removeAttribute('src'); }, fade * 1000 + 200);   // the bus below fades it out
     }
     if (timer) { clearInterval(timer); timer = null; }
     if (trackBus) {
