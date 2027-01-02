@@ -61,4 +61,5 @@ html:not(.lite) .lobbyhead .chips { margin-left: 12px; }
 .lobby:has(#bLink) .slots .slot .av { width: 130px; height: 130px; font-size: 88px; margin-bottom: 10px; }
 .lobby:has(#bLink) .slots .slot.empty .av { font-size: 54px; }
 
+.edgetip { position: absolute; left: 548px; bottom: -16px; font-size: 21px; line-height: 1.2; color: var(--gold, #ffd60a); text-decoration: underline; text-underline-offset: 4px; }
 .credit { position: absolute; right: 0; bottom: -12px; font-size: 18px; line-height: 1.2; letter-spacing: .3px; color: var(--ink-3); opacity: .8; pointer-events: none; }

@@ -4,7 +4,7 @@ A TV game show for 1-6 players. The **Google TV app** is the host screen and the
 
 ## Languages
 
-The game speaks English and Portuguese (Portugal). Change it on the TV screen in **Settings → Language**; the phones follow by themselves. Portuguese has its own questions (`web/shared/questions-pt.js`), host lines (`web/tv/host-pt.js`) and screen text (`web/shared/pt-text.js`, one `English => Português` per line). Text missing from that list stays in English. The same recorded host reads both languages.
+The game speaks English and Portuguese (Portugal). Change it on the TV screen in **Settings → Language**; the phones follow by themselves. Portuguese has its own questions (`web/shared/questions-pt.js`), host lines (`web/tv/host-pt.js`) and screen text (`web/shared/pt-text.js`, one `English => Português` per line). Text missing from that list stays in English. Portuguese is only read by a voice from Portugal.
 
 ## Which TVs it works on
 
@@ -94,7 +94,7 @@ Quiz Night v1.0, created by **Diogo Spinola**, [www.diogospinola.com](https://ww
   Music tracks: `lobby, think, tension, wheel, lightning, final, victory, menu`. Sound effects: `correct, wrong, buzz, reveal, fanfare, applause, drumroll, ...` (see `audio.js`).
   Several files for one name take turns: `"lobby": ["a.mp3", "b.mp3"]`.
 - **Music credits:** the lobby plays shortened versions of "Lobby Time", "Funkorama", "C-Funk" and "The Show Must Be Go" by Kevin MacLeod (incompetech.com), licensed under [Creative Commons: By Attribution 4.0](https://creativecommons.org/licenses/by/4.0/). The credit on the About page has to stay. All other music and sound is synthesized live.
-- **Host voice:** one recorded voice for every line, question, answer and common first name. See [The host's voice](#️-the-hosts-voice) below.
+- **Host voice:** the best voice the device has for the language. See [The host's voice](#️-the-hosts-voice) below.
 
 ## Rebuilding the APK
 
@@ -109,13 +109,17 @@ This produces `QuizNightLive.apk` in this folder (it needs JDK 17 and the Androi
 
 ## 🎙️ The host's voice
 
-The host is one recorded voice in both languages, made once with [Chatterbox](https://github.com/resemble-ai/chatterbox) (Resemble AI, MIT licence). No service, key or monthly limit is involved.
+The host uses the device's own voice, one for the whole game, so names, scores and new questions need no extra work. `web/tv/voice.js` (and `pickVoices` in `MainActivity.java` on the TV) picks the best one:
 
-- Every recording is a whole sentence, an answer or a first name. `web/shared/spoken.js` cuts a line into recordings, so **names, answers and scores must be sentences of their own** in `host.js`, `host-pt.js` and the `say()` calls ("Sofia! You take the lead!").
-- The recordings are not in the app or in this repository. They are in the `voice` release (`voice.zip`), and `.github/workflows/pages.yml` puts them on the game's Pages site. Each screen copies its own language once (about 30 MB) and then needs no internet for them.
-- A name or line with no recording is shown but not spoken. The device's own voice (**Settings → Backup voice**) reads only when there are no recordings at all, for example with no internet the first time.
+| Where | English | Portuguese (Portugal) |
+|---|---|---|
+| TV app | Google HD, British man | Google HD, pt-PT |
+| Windows app, or Microsoft Edge | Ryan (natural) | Duarte (natural) |
+| Chrome on Windows | Google UK English | none: captions only, and the lobby suggests Edge |
 
-**After adding questions, lines or names**, record the new ones: see [dev/voice-maker/README.md](dev/voice-maker/README.md).
+**Settings → Choose the voice** lists the others. Portuguese is never read by a Brazilian voice: without one from Portugal the captions do the talking.
+
+Loudness is set in `web/tv/audio.js` (`MUSIC`, `SFX` and `duck`): music and effects stay below the voice, and dip further while the host speaks.
 
 `/app` leads to the newest APK on the GitHub releases page.
 

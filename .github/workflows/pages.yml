@@ -34,12 +34,6 @@ jobs:
           javac -d build server/RelayServer.java
           java -cp build RelayServer --manifest web
           head -c 300 web/update/manifest.json; echo
-      # after the manifest, so TVs do not fetch the recordings with every game update: the game copies what it needs by itself
-      - name: Add the host's recordings
-        env: { GH_TOKEN: '${{ github.token }}' }
-        run: |
-          gh release download voice -p voice.zip -R ${{ github.repository }}
-          rm -rf web/voice && mkdir web/voice && unzip -q voice.zip -d web/voice && ls web/voice web/voice/en | head
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

@@ -1,1 +1,0 @@
-{ "langs": { "en": 7, "pt": 11 }, "args": "--only redo-LANG.txt --ear large-v3-turbo --seed 900007 --tries 14 --minutes 120" }

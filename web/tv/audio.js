@@ -2,11 +2,12 @@
 // Optional: drop real audio files into web/audio/ and list them in web/audio/custom.json
 // e.g. {"music":{"lobby":"lobby.mp3"},"sfx":{"correct":"correct.mp3"}} to override the synths.
 const Sound = (() => {
-  let ctx, master, comp, musicBus, musicDuck, sfxBus, reverbIn, noiseBuf;
+  let ctx, master, comp, musicBus, musicDuck, sfxBus, sfxLevel, sfxDuck, reverbIn, noiseBuf;
   let musicVol = 0.6, sfxVol = 0.8;
   let custom = { music: {}, sfx: {} };
   // How loud the music is at full volume. In a browser it used to be exactly as loud as the host; the TV's own speakers and voice sit differently.
-  const MUSIC = window.Native ? 0.55 : 0.3;
+  const MUSIC = window.Native ? 0.25 : 0.19;
+  const SFX = window.Native ? 0.2 : 0.17;   // and the effects. Measured on a PC's output: voice -12 dB, effects about -20, effects and music near or under -25 while the host speaks
   const N = (m) => 440 * Math.pow(2, (m - 69) / 12);
 
   function init() {
@@ -15,19 +16,22 @@ const Sound = (() => {
     // "playback" asks for a bigger output buffer: far fewer dropouts on slow TV chips
     try { ctx = new AC({ latencyHint: 'playback' }); } catch (e) { ctx = new AC(); }
     comp = ctx.createDynamicsCompressor();
-    comp.threshold.value = -16; comp.knee.value = 10; comp.ratio.value = 4;
+    // only catches peaks: a stronger one lifts quiet sounds again and undoes the dips under the host's voice
+    comp.threshold.value = -6; comp.knee.value = 4; comp.ratio.value = 12;
     comp.attack.value = 0.005; comp.release.value = 0.2;
     comp.connect(ctx.destination);
     master = ctx.createGain(); master.gain.value = 0.9; master.connect(comp);
     musicDuck = ctx.createGain(); musicDuck.connect(master);
     musicBus = ctx.createGain(); musicBus.gain.value = musicVol * MUSIC; musicBus.connect(musicDuck);
-    sfxBus = ctx.createGain(); sfxBus.gain.value = sfxVol; sfxBus.connect(master);
+    sfxDuck = ctx.createGain(); sfxDuck.connect(master);
+    sfxLevel = ctx.createGain(); sfxLevel.gain.value = sfxVol * SFX; sfxLevel.connect(sfxDuck);
+    sfxBus = ctx.createGain(); sfxBus.connect(sfxLevel);
     // live reverb: a cheap filtered echo (the real convolver reverb is only used when pre-rendering)
     reverbIn = ctx.createGain(); reverbIn.gain.value = 0.32;
     const dl = ctx.createDelay(1); dl.delayTime.value = 0.11;
     const fb = ctx.createGain(); fb.gain.value = 0.32;
     const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2400;
-    reverbIn.connect(dl); dl.connect(lp); lp.connect(fb); fb.connect(dl); lp.connect(master);
+    reverbIn.connect(dl); dl.connect(lp); lp.connect(fb); fb.connect(dl); lp.connect(sfxLevel);
     noiseBuf = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
     const nd = noiseBuf.getChannelData(0);
     for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
@@ -172,17 +176,24 @@ const Sound = (() => {
     musicVol = m; sfxVol = s;
     if (!ctx) return;
     musicBus.gain.setTargetAtTime(m * MUSIC, now(), 0.1);
-    sfxBus.gain.setTargetAtTime(s, now(), 0.1);
+    sfxLevel.gain.setTargetAtTime(s * SFX, now(), 0.1);
   }
+  // The effects dip too, a moment later: a hit that starts together with the host's line still lands, then makes room for the words.
   // The music dips while this device's host voice speaks (duck) and while the game is paused (hush).
   let ducked = false, hushed = false;
   function dip() {
     if (!ctx) return;
     const low = ducked || hushed, g = musicDuck.gain, t = now();
     g.cancelScheduledValues(t);
-    g.setTargetAtTime(low ? 0.16 : 1, low ? t : t + 0.3, low ? 0.07 : 0.45);   // a short wait on the way up: no pumping between two sentences
+    g.setTargetAtTime(low ? 0.13 : 1, low ? t : t + 0.3, low ? 0.07 : 0.45);   // a short wait on the way up: no pumping between two sentences
   }
-  function duck(on) { ducked = on; dip(); }
+  function duck(on) {
+    ducked = on; dip();
+    if (!ctx) return;
+    const g = sfxDuck.gain, t = now();
+    g.cancelScheduledValues(t);
+    g.setTargetAtTime(on ? 0.16 : 1, on ? t + 0.3 : t, on ? 0.12 : 0.05);
+  }
   function hush(on) { hushed = on; dip(); }
 
   // ---------------------------------------------------------------- voices

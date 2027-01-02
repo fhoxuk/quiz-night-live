@@ -12,7 +12,6 @@ const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { c
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const fmt = n => Math.round(n).toLocaleString(I18N.locale);
 const numOf = (n, unit) => unit ? `${fmt(n)} ${unit}` : String(Math.round(n));   // no unit means a year: 1912, not 1,912
-const itWas = q => !I18N.pt ? `It was ${numOf(q.a, q.unit)}.` : q.unit ? `${q.a === 1 ? 'Era' : 'Eram'} ${numOf(q.a, q.unit)}.` : `Foi em ${numOf(q.a)}.`;
 const LETTERS = ['A', 'B', 'C', 'D'];
 const COLORS = { red: '#ff4d6d', orange: '#ff9f1c', yellow: '#ffd60a', green: '#38d66b', teal: '#22d3ee', blue: '#4d7cff', purple: '#b55cff', pink: '#ff6ec7' };
 const LEVEL_NAMES = { 1: 'Little Ones (5-8)', 2: 'Kids (9-12)', 3: 'Teens (13-17)', 4: 'Adults' };
@@ -30,7 +29,7 @@ Object.keys(CATEGORIES).forEach(k => { if (!S.catsKnown.includes(k)) { S.catsKno
 if (!['slow', 'medium', 'fast'].includes(S.speed)) S.speed = ({ relaxed: 'slow', fast: 'fast' }[S.timer] || 'medium');
 const VOICE_KEY = I18N.pt ? 'voiceNamePt' : 'voiceName'; // each language remembers its own voice
 function saveSettings() { localStorage.setItem('qnl_settings', JSON.stringify(S)); applySettings(); }
-function applySettings() { Sound.setVolumes(S.music / 10, S.sfx / 10); Voice.enabled = S.voice; Voice.rate = { slow: 0.98, medium: 1.1, fast: 1.2 }[S.speed] || 1; if (S[VOICE_KEY]) Voice.setVoice(S[VOICE_KEY]); }
+function applySettings() { Sound.setVolumes(S.music / 10, S.sfx / 10); Voice.enabled = S.voice; Voice.rate = { slow: 0.95, medium: 1.03, fast: 1.12 }[S.speed] || 1; if (S[VOICE_KEY]) Voice.setVoice(S[VOICE_KEY]); }
 // Game speed: answer time, dramatic pauses, and whether the host reads the options aloud
 const timeFactor = () => ({ slow: 1.3, medium: 0.75, fast: 0.6 }[S.speed] || 1);
 const paceFactor = () => ({ slow: 1, medium: 0.35, fast: 0.2 }[S.speed] || 1);
@@ -489,6 +488,11 @@ function settingsChips() {
   return [S.age === 'mixed' ? 'Mixed Family' : LEVEL_NAMES[S.age], { quick: 'Quick game', standard: 'Standard game', marathon: 'Marathon' }[S.length], 'Wheel ' + (S.wheel ? 'on' : 'off')];
 }
 
+// Edge has natural voices for both languages, other browsers on Windows do not
+const edgeTip = () => !S.voice || !Voice.lack || window.Native || !/Windows/.test(navigator.userAgent) || /Edg\//.test(navigator.userAgent) ? ''
+  : `<a class="edgetip" href="microsoft-edge:${esc(location.href.split('#')[0])}">${Voice.lack === 'none' ? 'To hear the host, open in Microsoft Edge' : 'For a natural host voice, open in Microsoft Edge'}</a>`;
+Voice.onchange = () => { if (G.phase === 'lobby') renderLobby(); };
+
 function renderLobby(newP) {
   if (G.phase !== 'lobby') return;
   const prevFocus = Focus.cur && Focus.cur.dataset.key;
@@ -513,7 +517,7 @@ function renderLobby(newP) {
         <div class="btn focusable" id="bSettings" data-key="settings">${ICON('settings')}<span>Settings</span></div>
         <div class="btn focusable" id="bHow" data-key="how">${ICON('help')}<span>How to play</span></div>${HAS_ONLINE ? Online.lobbyButtons() : ''}
       </div>
-      <div class="credit">Quiz Night v${APP_VERSION}${ver === 'built-in' || ver === 'web' ? '' : '.' + esc(ver.slice(0, 6))} · created by ${CREATOR.name} · ${CREATOR.site}</div></div>`, 'full');
+      ${edgeTip()}<div class="credit">Quiz Night v${APP_VERSION}${ver === 'built-in' || ver === 'web' ? '' : '.' + esc(ver.slice(0, 6))} · created by ${CREATOR.name} · ${CREATOR.site}</div></div>`, 'full');
   try { QR.draw($('#qr'), j.url, 10); } catch (e) { console.warn(e); }
   bind('#bStart', startGame); bind('#bSettings', settingsScreen); bind('#bHow', howToScreen);
   if (HAS_ONLINE) Online.bindLobby();
@@ -553,12 +557,13 @@ function voiceLabel(v) {
     return g ? `Voz ${n || ''} · ${g[1] === 'network' ? 'HD' : 'Offline'}` : v.replace(/^Microsoft /, '').replace(/ Online.*| - .*/, '') + (/natural/i.test(v) ? ' · Natural' : '');
   }
   const m = /^en-(\w+)-x-(\w+)-(network|local)$/i.exec(v);
+  if (/^Microsoft /.test(v)) return v.replace(/^Microsoft /, '').replace(/ Online.*| - .*/, '') + (/natural/i.test(v) ? ' · Natural' : '');
   if (!m) return v.length > 24 ? v.slice(0, 24) + '…' : v;
   const acc = { gb: 'British', us: 'American', au: 'Australian', in: 'Indian' }[m[1].toLowerCase()] || m[1].toUpperCase();
   return `${acc} ${VOICE_INFO[m[2]] || m[2]} · ${m[3] === 'network' ? 'HD' : 'Offline'}`;
 }
 
-const APP_VERSION = '1.6';
+const APP_VERSION = '1.7';
 const webFilesVersion = () => (window.Native && Native.webVersion ? Native.webVersion() : 'web');
 const CREATOR = { name: 'Diogo Spinola', site: 'www.diogospinola.com', url: 'https://www.diogospinola.com' };
 
@@ -568,7 +573,6 @@ function aboutScreen() {
     <div class="abtext"><h2>Quiz Night</h2><div class="ver">Version ${APP_VERSION} · game files ${esc(webFilesVersion())}</div>
       <p>The family quiz show for your TV. Phones are the buzzers, the TV is the host.</p>
       <div class="by">Created by</div><div class="who">${CREATOR.name}</div><div class="site">${CREATOR.site}</div>
-      <div class="credits">The host’s voice is computer-generated with Chatterbox by Resemble AI.</div>
       <div class="credits">Lobby music by Kevin MacLeod (incompetech.com), shortened: “Lobby Time”, “Funkorama”, “C-Funk”, “The Show Must Be Go”. Licensed under Creative Commons: By Attribution 4.0 (creativecommons.org/licenses/by/4.0)</div>
       <div class="abqr"><canvas id="abqr"></canvas><span>Scan to visit the website</span></div>
       <div class="btn primary focusable" id="bBack">◀ Back</div></div></div>`);
@@ -589,7 +593,7 @@ function settingsScreen() {
     ['Spin the Wheel', 'wheel', [true, false], v => v ? 'On' : 'Off'],
     ['Host voice', 'voice', [true, false], v => v ? 'On' : 'Off'],
     ['Read answers aloud', 'readAnswers', [true, false], v => S.speed !== 'slow' ? 'Slow games only' : v ? 'On' : 'Off'],
-    ['Backup voice', VOICE_KEY, null, voiceLabel],
+    ['Choose the voice', VOICE_KEY, null, voiceLabel],
     ['Music volume', 'music', [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10], v => v ? v : 'Off'],
     ['Sound effects', 'sfx', [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10], v => v ? v : 'Off'],
   ];
@@ -607,12 +611,12 @@ function settingsScreen() {
       S[key] = opts[(idx + d + opts.length) % opts.length];
       if (key === 'maxPlayers' && players.length > S.maxPlayers) S.maxPlayers = players.length;
       if (key === 'lang') { // the page starts again in the new language (players stay in)
-        I18N.set(S.lang, false); paint(); Voice.stop(); Voice.open(); saveRoster();
+        I18N.set(S.lang, false); paint(); Voice.stop(); saveRoster();
         try { sessionStorage.setItem('qnl_reopen', 'settings'); } catch (e) { }
         setTimeout(() => location.reload(), 250); return;
       }
       saveSettings(); paint();
-      if (key === VOICE_KEY || key === 'voice') { Voice.stop(); if (S.voice) Voice.say(I18N.tr('Hello! I will be your host tonight.'), { device: key === VOICE_KEY }); }
+      if (key === VOICE_KEY || key === 'voice') { Voice.stop(); if (S.voice) Voice.say(I18N.tr('Hello! I will be your host tonight.')); }
       if (key === 'sfx') Sound.sfx('correct');
     };
     paint();
@@ -808,13 +812,13 @@ async function roundCard(name) {
   watchAll(info.title, 'Get ready…', info.icon);
   await rest(1300);
   const hype = isFinal || isFast() ? '' : Host.line(info.mini ? 'miniHype' : 'roundHype') + ' ';
-  await say(isFinal ? `It's time for ${info.title}!` : info.mini ? `${hype}${info.title}!` : `${hype}Round ${num}! ${info.title}!`);
+  await say(isFinal ? `It's time for ${info.title}!` : info.mini ? `${hype}${info.title}!` : `${hype}Round ${num}: ${info.title}!`);
   // only slow games re-explain a round the family has played before
   if (info.rules) { if (S.speed !== 'slow' && SeenRules.has(name)) await sleep(1200); else await say(info.rules); }
   SeenRules.add(name); localStorage.setItem('qnl_seen', JSON.stringify([...SeenRules]));
   if (players.some(p => p.flags.doubleSeg === G.segIdx)) {
     const d = players.filter(p => p.flags.doubleSeg === G.segIdx);
-    await say(`${listNames(d.map(p => p.name))}! Remember, double points for you this round!`);
+    await say(`Remember, ${listNames(d.map(p => p.name))} ${d.length > 1 ? 'have' : 'has'} double points this round!`);
   }
   await sleep(500);
 }
@@ -856,7 +860,6 @@ function pickQ(type, level, who) {
       const q = pick(c); G.usedNow.add(q.id); Used.add(q.id);
       G.pickTag = src && fav(q) ? (q.cat === src.luckyFav ? `🎲 ${src.name}'s lucky dip: ${CATEGORIES[q.cat]}` : `⭐ ${src.name}'s pick: ${CATEGORIES[q.cat]}`) : '';
       G.favInfo = src && fav(q) ? { name: src.name, fav: CATEGORIES[q.cat] } : null;
-      if (q.q) Voice.prep(spoken(type === 'order' ? q.q + '.' : q.q), type === 'tf' ? { rate: 1.08 } : {});   // the host reads it in a moment: same words and speed as there
       return q;
     }
   }
@@ -1144,7 +1147,7 @@ async function roundBuzzer(count) {
       $('#status').innerHTML = '';
       Sound.sfx('reveal'); markCorrect(q);
       players.forEach(o => { if (!o.view || o.view.screen !== 'result') view(o, 'result', { ok: null, points: 0, text: 'Nobody got it', sub: `Answer: ${q.options[q.correct]}` }); });
-      await say(`${Host.line('nobody')} The answer was… ${q.options[q.correct]}.`);
+      await say(`${Host.line('nobody')} The answer was ${q.options[q.correct]}.`);
     }
     unfreezeAll();
     await rest(1500);
@@ -1188,7 +1191,7 @@ async function roundClosest(count) {
     const list = [...guesses].map(([p, v]) => ({ p, v, d: Math.abs(v - q.a) })).sort((a, b) => a.d - b.d);
     const best = list.length ? list[0].d : null;
     $('#gl').innerHTML = list.map(r => `<div class="guess ${r.d === best ? 'win' : ''}" style="--c:${colorHex(r.p.color)}"><span>${av(r.p)} ${esc(r.p.name)}</span><span class="gv">${q.unit ? fmt(r.v) : Math.round(r.v)}</span><span class="off">${r.d === 0 ? '🎯 EXACT!' : 'off by ' + fmt(r.d)}</span></div>`).join('');
-    if (!list.length) { await say(`${itWas(q)} Nobody guessed!`); }
+    if (!list.length) { await say(`It was ${numOf(q.a, q.unit)}. Nobody guessed!`); }
     else {
       const winners = list.filter(r => r.d === best);
       winners.forEach(r => { const got = award(r.p, 300 + (r.d === 0 ? 200 : 0)); setStatus(r.p, 'ok'); view(r.p, 'result', { ok: true, points: got, text: r.d === 0 ? 'EXACT!' : 'Closest!', sub: `Answer: ${numOf(q.a, q.unit)}` }); });
@@ -1196,7 +1199,7 @@ async function roundClosest(count) {
       if (second && players.length >= 3) { const got = award(second.p, 100); view(second.p, 'result', { ok: true, points: got, text: 'Second closest!', sub: `Answer: ${numOf(q.a, q.unit)}` }); }
       list.forEach(r => { if (!winners.includes(r) && r !== second) view(r.p, 'result', { ok: false, points: 0, text: `Off by ${fmt(r.d)}`, sub: `Answer: ${numOf(q.a, q.unit)}` }); });
       Sound.sfx(winners[0].d === 0 ? 'jackpot' : 'correct');
-      await say(`${itWas(q)} ${listNames(winners.map(r => r.p.name))}! ${winners[0].d === 0 ? 'Exactly right! Amazing!' : 'The closest guess!'}`);
+      await say(`It's ${numOf(q.a, q.unit)}! ${winners[0].d === 0 ? `Exactly right, ${listNames(winners.map(r => r.p.name))}! Amazing!` : `${listNames(winners.map(r => r.p.name))} ${winners.length > 1 ? 'were' : 'was'} closest!`}`);
     }
     unfreezeAll();
     await rest(2200); clearStatus();
@@ -1253,7 +1256,7 @@ async function roundOrder(count) {
     }
     $('#os').innerHTML = scores.join('');
     const perfect = players.filter(p => { const s = subs.get(p); return s && s.every((x, pos) => shown[x] && shown[x].k === pos) && s.length === 4; });
-    if (perfect.length) { Sound.sfx('correct'); await say(`${listNames(perfect.map(p => p.name))}! Perfect order!`); }
+    if (perfect.length) { Sound.sfx('correct'); await say(`Perfect order from ${listNames(perfect.map(p => p.name))}!`); }
     else { Sound.sfx('wrong'); await say('Nobody got it perfect, but points for every one in the right place!'); }
     unfreezeAll();
     await rest(1800); clearStatus();
@@ -1385,7 +1388,7 @@ async function hotSeatTurn(p, values, safeIdx) {
   Sound.sfx('stinger');
   watchAll('Hot Seat', `${p.name} is in the Hot Seat! Ssshh…`, '💺', p);
   view(p, 'watch', { icon: '💺', title: "You're in the Hot Seat!", text: 'Look at the TV…' });
-  await say(pick([`${p.name}! Take the hot seat!`, `Who is next in the hot seat? ${p.name}!`, `${p.name}! Come on down to the hot seat!`]));
+  await say(pick([`${p.name}, take the hot seat!`, `Next up in the hot seat, it's ${p.name}!`, `${p.name}, come on down to the hot seat!`]));
   Sound.playMusic('tension');
   for (let step = 0; step < values.length; step++) {
     let q = prepMC(pickQ('mc', lvl, p), lvl); G.pickTag = '';
@@ -1396,7 +1399,7 @@ async function hotSeatTurn(p, values, safeIdx) {
       removed.forEach(i => plate(i).classList.add('removed'));
     };
     render(); Sound.sfx('ladder', step);
-    await say(`For ${fmt(values[step])} points! ${q.text}`);
+    await say(`For ${fmt(values[step])} points: ${q.text}`);
     if (readOptions()) await say(q.options.map((o, i) => `${LETTERS[i]}: ${o}.`).join(' '), { rate: 1.05 });
     const total = 45000 * timeFactor();
     let g = gate(total); timerUI(g, total);
@@ -1427,7 +1430,7 @@ async function hotSeatTurn(p, values, safeIdx) {
         life.family = false; $$('.life')[1].classList.add('used');
         const savedLeft = g.left; Clock.tasks.delete(g.task);
         banner('👪 Ask the Family!', '', 'blue', 1500); Sound.sfx('stinger');
-        await say(`Time to ask the family! Everyone else, vote on your phones!`);
+        await say(`${p.name} is asking the family! Everyone else, vote on your phones!`);
         const votes = new Map(); const voters = players.filter(o => o !== p && o.connected);
         voters.forEach(o => view(o, 'vote', { q: q.text, options: q.options, removed, who: p.name }));
         view(p, 'watch', { icon: '👪', title: 'Asking the family…', text: 'Wait for the votes!' });
@@ -1443,7 +1446,7 @@ async function hotSeatTurn(p, values, safeIdx) {
         voters.forEach(o => view(o, 'watch', { icon: '👪', title: 'Thanks for voting!', text: `Will ${p.name} listen to the family?` }));
         const top = counts.indexOf(Math.max(...counts));
         await sleep(1300);
-        await say(votes.size ? `The family says ${LETTERS[top]}!` : 'Hmm, the family stayed quiet!');
+        await say(votes.size ? `The family says ${LETTERS[top]}, with ${Math.round(counts[top] / tot * 100)} percent.` : 'Hmm, the family stayed quiet!');
         g = gate(Math.max(15000, savedLeft)); timerUI(g, Math.max(15000, savedLeft));
         hsView(); continue;
       }
@@ -1476,7 +1479,7 @@ async function hotSeatTurn(p, values, safeIdx) {
     if (answer >= 0) {
       plate(answer).classList.add('sel'); Sound.sfx('lock');
       view(p, 'locked', { letter: LETTERS[answer], text: q.options[answer] });
-      await say(pick([`${LETTERS[answer]}. Locked in.`, `You've gone with ${LETTERS[answer]}.`, `${q.options[answer]}. Locked in!`]));
+      await say(pick([`${LETTERS[answer]}. Locked in.`, `You've gone with ${LETTERS[answer]}.`, `${q.options[answer]}… locked in!`]));
       Sound.sfx('drumroll', 1.2); await sleep(1300);
     } else { Sound.sfx('timeUp'); await say("Oh no, time's up!"); }
     if (answer === q.correct) {
@@ -1484,18 +1487,18 @@ async function hotSeatTurn(p, values, safeIdx) {
       climbed = values[step]; if (step >= safeIdx) banked = Math.max(banked, step === safeIdx ? climbed : banked);
       const last = step === values.length - 1;
       view(p, 'result', { ok: true, points: 0, text: last ? 'TOP OF THE LADDER!' : `Correct! ${fmt(climbed)}`, sub: last ? '' : 'Next question coming up…' });
-      if (last) { Sound.sfx('jackpot'); Confetti.burst(160); await say(`${p.name}! Yes! You've reached the top of the ladder!`); }
-      else await say(`${p.name}! ${pick(LINES.correct)}${step === safeIdx ? ' Those points are now safe!' : ''}`);
+      if (last) { Sound.sfx('jackpot'); Confetti.burst(160); await say(`Yes! ${p.name}, you've reached the top of the ladder! ${fmt(climbed)} points!`); }
+      else await say(`${pick(LINES.correct)} ${p.name}, you've got ${fmt(climbed)} points${step === safeIdx ? ', and that is now safe!' : '!'}`);
     } else {
       if (answer >= 0) plate(answer).classList.add('wrong');
       markCorrect(q); Sound.sfx('sadTrombone'); flash(false);
       const keep = step > safeIdx ? values[safeIdx] : 0;
-      await say(`Oh no! The answer was… ${q.options[q.correct]}. ${keep ? 'But you keep your safe points.' : 'You leave with nothing this time.'}`);
+      await say(`Oh no! The answer was ${q.options[q.correct]}. ${keep ? `You fall back to ${fmt(keep)} points.` : 'You leave with nothing this time.'}`);
       climbed = keep; break;
     }
     await sleep(800);
   }
-  if (walked) { Sound.sfx('cash'); await say(`${p.name}! You walk away with your points! Very sensible.`); }
+  if (walked) { Sound.sfx('cash'); await say(`${p.name} walks away with ${fmt(climbed)} points! Very sensible.`); }
   Sound.stopMusic(0.4);
   if (climbed) { const got = award(p, climbed); view(p, 'result', { ok: true, points: got, text: `You bank ${fmt(got)}!`, sub: '' }); Sound.sfx('cash'); }
   else view(p, 'result', { ok: false, points: 0, text: 'Better luck next time!', sub: '' });
@@ -1527,7 +1530,7 @@ async function roundFinal() {
   await say('All answers are in. Let\'s see who wins and who loses!');
   Sound.sfx('drumroll', 2); await sleep(2100);
   Sound.sfx('reveal'); markCorrect(q); showPickers(answers);
-  await say(`The answer is… ${LETTERS[q.correct]}: ${q.options[q.correct]}!`);
+  await say(`The answer is ${LETTERS[q.correct]}: ${q.options[q.correct]}!`);
   const order = players.slice().sort((a, b) => a.score - b.score);
   for (const p of order) {
     const w = wagers.get(p) || 0, a = answers.get(p), ok = a && a.i === q.correct;
@@ -1669,7 +1672,7 @@ async function roundSpot(pictures) {
     if (finishers.length) await say(Host.line('spotFirst', { name: finishers[0].name }));
     else {
       const best = players.slice().sort((x, y) => found.get(y).size - found.get(x).size)[0];
-      await say(best && found.get(best).size ? `Tricky! ${best.name}! You found the most.` : 'Those were sneaky! Here they are.');
+      await say(best && found.get(best).size ? `Tricky! ${best.name} found the most.` : 'Those were sneaky! Here they are.');
     }
     await rest(1800); clearStatus();
   }
@@ -2048,7 +2051,7 @@ async function roundClash(count) {
       if (ix >= 0) { const got = award(p, ix === 0 ? 100 : 50); setStatus(p, 'ok', ix === 0 ? '⚡' : '✓'); view(p, 'result', { ok: true, points: got, text: ix === 0 ? 'Fastest!' : 'Correct!', sub: `It was ${target}` }); }
       else { setStatus(p, 'bad'); view(p, 'result', { ok: false, points: 0, text: a ? 'Clash!' : 'Too slow!', sub: `It was ${target}` }); }
     }
-    if (right.length) { Sound.sfx('correct'); if (k === count - 1 || Math.random() < 0.35) await say(pick([`${right[0].name}! You were the quickest!`, `${right[0].name}! Speedy!`, `${right[0].name}! You win that one!`])); }
+    if (right.length) { Sound.sfx('correct'); if (k === count - 1 || Math.random() < 0.35) await say(pick([`${right[0].name} was quickest!`, `Speedy ${right[0].name}!`, `${right[0].name} wins that one!`])); }
     else Sound.sfx('wrong');
     await rest(1200); clearStatus();
   }
@@ -2097,7 +2100,7 @@ async function roundBalloon(rounds) {
     for (const p of players) { const s = st.get(p); if (s.state === 'pump') { s.state = 'pop'; if (s.n) Sound.sfx('zap'); view(p, 'result', { ok: false, points: 0, text: "⏰ Time's up, POP!", sub: 'Remember to bank!' }); } paint(p); }
     const best = players.filter(p => st.get(p).state === 'bank').sort((a, b) => st.get(b).n - st.get(a).n)[0];
     const pops = players.filter(p => st.get(p).state === 'pop').length;
-    if (best) { Sound.sfx('correct'); $('#status').innerHTML = `🏆 ${esc(best.name)} banked ${st.get(best).n * 10}!`; await say(`${best.name}! You banked the biggest balloon!${pops ? ` ${pops === 1 ? 'One balloon' : pops + ' balloons'} went pop!` : ''}`); }
+    if (best) { Sound.sfx('correct'); $('#status').innerHTML = `🏆 ${esc(best.name)} banked ${st.get(best).n * 10}!`; await say(`${best.name} banked the biggest balloon: ${st.get(best).n * 10} points!${pops ? ` ${pops === 1 ? 'One balloon' : pops + ' balloons'} went pop!` : ''}`); }
     else { Sound.sfx('sadTrombone'); await say('Every single balloon popped! Greedy, greedy!'); }
     await rest(1500); clearStatus();
   }
@@ -2206,7 +2209,7 @@ async function roundHangman(rounds) {
     paint();
     players.forEach(p => { const e = earned.get(p); view(p, 'result', { ok: solved, points: e, text: solved ? 'You saved him!' : out ? "Time's up!" : 'Oh no, he got hung up!', sub: `The word was ${word}` }); });
     if (solved) { Sound.sfx('correct'); $('#status').innerHTML = `🎉 ${esc(word)}!`; await say(`${word}! You saved him, brilliant teamwork!`); }
-    else { Sound.sfx('sadTrombone'); $('#status').innerHTML = `The word was <b>${esc(word)}</b>`; await say(out ? `Time's up! The word was… ${word}.` : `Oh no! The word was… ${word}. Better luck next time!`); }
+    else { Sound.sfx('sadTrombone'); $('#status').innerHTML = `The word was <b>${esc(word)}</b>`; await say(out ? `Time's up! The word was ${word}.` : `Oh no! The word was ${word}. Better luck next time!`); }
     await rest(1500); clearStatus(); hot(null);
   }
 }
@@ -2233,7 +2236,7 @@ async function roundRace(count) {
   setMain(`<div class="roundcard"><div class="logo" style="font-size:80px">${av(chooser)} ${esc(chooser.name)} picks!</div><div class="catpick">${cats.map(c => `<div class="cp" data-c="${c}"><span>${CAT_ICON[c] || '⭐'}</span>${esc(CATEGORIES[c])}</div>`).join('')}</div></div>`);
   watchAll('Category Dash', `${chooser.name} is picking the topic…`, '🏁', chooser);
   hot(chooser);
-  sayBg(players.length > 1 ? `${chooser.name}! You're in last place, so you choose the topic!` : `${chooser.name}! Pick a topic!`);
+  sayBg(players.length > 1 ? `${chooser.name}, you're in last place, so you choose the topic!` : `${chooser.name}, pick a topic!`);
   const cat = (await choosePlayer(chooser, cats.map(c => ({ cid: c, name: CATEGORIES[c], avatar: CAT_ICON[c] || '⭐', color: 'gold' })), 'Pick a topic for the race!', null) || {}).cid || pick(cats);
   Voice.stop(); hot(null);
   $$('.cp').forEach(el => el.classList.toggle('chosen', el.dataset.c === cat));
@@ -2278,7 +2281,7 @@ async function roundRace(count) {
   if (winners.length) {
     winners.forEach(p => { const got = award(p, 150); floatChip(p, `🏁 +${got}`, 'info'); });
     Sound.sfx('fanfare'); flash(true);
-    await say(winners.length === 1 ? `${winners[0].name}! You win the Category Dash! 150 bonus points!` : `It's a photo finish! ${listNames(winners.map(p => p.name))}! You share the win!`);
+    await say(winners.length === 1 ? `${winners[0].name} wins the Category Dash! 150 bonus points!` : `It's a photo finish! ${listNames(winners.map(p => p.name))} share the win!`);
   } else await say('Nobody crossed the line! Tough topic!');
   await rest(800);
 }
@@ -2361,7 +2364,7 @@ async function roundHilo(cards) {
       if (guesses.size >= players.filter(x => x.connected).length) g.open();
     };
     players.forEach(p => view(p, 'hilo', { r: rid, card: label(cur), red: cur.s[0] === '♥' || cur.s[0] === '♦' }));
-    sayBg(k === 0 ? `The first card is… ${spoken(cur)}. Will the next one be higher or lower?` : pick([`${spoken(cur)}. Higher or lower?`, 'Higher or lower?', 'What do you reckon? Higher or lower?', `${spoken(cur)}. What comes next?`]));
+    sayBg(k === 0 ? `The first card is ${spoken(cur)}. Will the next one be higher or lower?` : pick([`${spoken(cur)}. Higher or lower?`, 'Higher or lower?', 'What do you reckon? Higher or lower?', `From ${spoken(cur)}… higher or lower?`]));
     await g.promise; handler = null; Voice.stop();
     const next = deck.pop(); hist.push(next);
     $('#nextc').innerHTML = cardHtml(next, 'flip'); Sound.sfx('whoosh');
@@ -2375,7 +2378,7 @@ async function roundHilo(cards) {
     }
     Sound.sfx(res === 'same' ? 'pop' : players.some(p => guesses.get(p) === res) ? 'coin' : 'wrong');
     const hot3 = players.filter(p => streak.get(p) >= 3).sort((a, b) => streak.get(b) - streak.get(a))[0];
-    await say(res === 'same' ? `${spoken(next)}! The same! Everybody gets 20 points.` : `${spoken(next)}! ${res === 'hi' ? 'Higher!' : 'Lower!'}${hot3 && !isFast() ? ' ' + Host.line('streak', { name: hot3.name, n: streak.get(hot3) }) : ''}`);
+    await say(res === 'same' ? `It's ${spoken(next)}! The same! Everybody gets 20 points.` : `${spoken(next)}! ${res === 'hi' ? 'Higher!' : 'Lower!'}${hot3 && !isFast() ? ' ' + Host.line('streak', { name: hot3.name, n: streak.get(hot3) }) : ''}`);
     cur = next;
     await rest(900); clearStatus();
   }
@@ -2451,7 +2454,7 @@ async function wheelSpin(spinner, depth = 0) {
   view(p, 'spin', {});
   if (!depth && Clock.tasks.has(g.task)) {
     if (players.length > 1) await say(Host.line('wheelSpinner', { name: p.name }));
-    else await say(`${p.name}! Spin the wheel!`);
+    else await say(`${p.name}, spin the wheel!`);
   }
   if (Clock.tasks.has(g.task)) { g.task.left = g.task.total = 20000; }
   const r = await g.promise; handler = null;
@@ -2503,39 +2506,39 @@ async function applyPrize(p, s, depth) {
   const res = (ok, text) => view(p, 'result', { ok, points: 0, text, sub: s.desc });
   const leader = () => others.slice().sort((a, b) => b.score - a.score)[0];
   switch (s.id) {
-    case 'p100': Sound.sfx('cash'); award(p, 100); res(true, '+100!'); await say(`${p.name}! A gift! 100 points for you!`); break;
-    case 'p250': Sound.sfx('cash'); award(p, 250); res(true, '+250!'); await say(`${p.name}! Lovely! 250 points for you!`); break;
-    case 'jackpot': Sound.sfx('jackpot'); Confetti.burst(200); award(p, 500); res(true, 'JACKPOT!'); await say(`JACKPOT! ${p.name}! You win 500 points!`); break;
+    case 'p100': Sound.sfx('cash'); award(p, 100); res(true, '+100!'); await say(`A gift! 100 points for ${p.name}!`); break;
+    case 'p250': Sound.sfx('cash'); award(p, 250); res(true, '+250!'); await say(`Lovely! 250 points for ${p.name}!`); break;
+    case 'jackpot': Sound.sfx('jackpot'); Confetti.burst(200); award(p, 500); res(true, 'JACKPOT!'); await say(`JACKPOT! ${p.name} wins 500 points!`); break;
     case 'm100': case 'm250': {
       const amt = s.id === 'm100' ? 100 : 250;
       Sound.sfx('sadTrombone'); const l = award(p, -amt); res(false, l ? `−${amt}` : 'Shield saved you!');
-      await say(l ? `${p.name}! Oh dear! You lose some points.` : `${p.name}! You almost lost some points, but your shield blocks it!`); break;
+      await say(l ? `Oh dear! ${p.name} loses ${amt} points.` : `${p.name} loses ${amt} points… but the shield blocks it!`); break;
     }
     case 'bankrupt': {
       Sound.sfx('wrong'); setTimeout(() => Sound.sfx('sadTrombone'), 500); flash(false);
-      if (p.score <= 0) { res(null, 'Bankrupt… with nothing to lose!'); await say(`Bankrupt! ${p.name}! You had nothing to lose. Phew!`); break; }
-      if (useShield(p)) { res(true, 'Shield saved you!'); await say(`BANKRUPT! ${p.name}! Your shield saves every single point!`); break; }
+      if (p.score <= 0) { res(null, 'Bankrupt… with nothing to lose!'); await say(`Bankrupt! But ${p.name} had nothing to lose. Phew!`); break; }
+      if (useShield(p)) { res(true, 'Shield saved you!'); await say(`BANKRUPT! But ${p.name}'s shield saves every single point!`); break; }
       const lost = p.score; p.score = 0; countUp(p); sendMe(p); floatChip(p, '💀 BANKRUPT', 'neg');
-      res(false, 'BANKRUPT!'); await say(`Oh no! BANKRUPT! ${p.name}! You lose all your points!`); break;
+      res(false, 'BANKRUPT!'); await say(`Oh no! BANKRUPT! ${p.name} loses all ${fmt(lost)} points!`); break;
     }
     case 'party': Sound.sfx('fanfare'); Confetti.burst(150); players.forEach(o => award(o, 50)); res(true, 'Party time!'); await say("It's a party! Everyone gets 50 points!"); break;
-    case 'shield': Sound.sfx('shield'); p.flags.shield = true; updateChip(p); sendMe(p); res(true, 'Shield up!'); await say(`${p.name}! You get a shield! The next penalty will bounce right off.`); break;
+    case 'shield': Sound.sfx('shield'); p.flags.shield = true; updateChip(p); sendMe(p); res(true, 'Shield up!'); await say(`${p.name} gets a shield! The next penalty will bounce right off.`); break;
     case 'double':
       if (nextSeg <= G.segIdx || G.plan[nextSeg].name === 'final') { Sound.sfx('cash'); award(p, 200); res(true, '+200 instead'); await say(`No rounds left to double, so have 200 points instead!`); break; }
-      Sound.sfx('fanfare'); p.flags.doubleSeg = nextSeg; updateChip(p); sendMe(p); res(true, 'Double points!'); await say(`Double points! ${p.name}! Everything you win next round counts twice!`); break;
+      Sound.sfx('fanfare'); p.flags.doubleSeg = nextSeg; updateChip(p); sendMe(p); res(true, 'Double points!'); await say(`Double points! Everything ${p.name} wins next round counts twice!`); break;
     case 'punish': {
       if (!others.length) { Sound.sfx('cash'); award(p, 100); res(true, '+100'); await say('Nobody to punish! Have 100 points instead.'); break; }
-      await say(`${p.name}! Who deserves a punishment? Choose on your phone!`);
+      await say(`${p.name}, who deserves a punishment? Choose on your phone!`);
       const t = await choosePlayer(p, others, 'Who loses 200 points? 👿', leader());
       Sound.sfx('zap');
       const lost = award(t, -200);
       res(true, lost ? `${t.name} loses 200!` : 'Blocked by a shield!');
       view(t, 'result', { ok: false, points: lost, text: lost ? `${p.name} punished you!` : 'Your shield blocked the punishment!', sub: '' });
-      await say(lost ? `Ooh! ${t.name}! You have been punished! Minus 200 points!` : `${t.name}! That was nearly a punishment, but your shield blocks it!`); break;
+      await say(lost ? `Ooh! ${p.name} punishes ${t.name}! Minus 200 points!` : `${p.name} punishes ${t.name}… but the shield blocks it!`); break;
     }
     case 'donate': {
       if (!others.length) { Sound.sfx('cash'); award(p, 100); res(true, '+100'); await say('Nobody to donate to! Keep 100 points instead.'); break; }
-      await say(`${p.name}! Time to be generous! Who gets 150 of your points?`);
+      await say(`${p.name}, time to be generous! Who gets 150 of your points?`);
       const poorest = others.slice().sort((a, b) => a.score - b.score)[0];
       const t = await choosePlayer(p, others, 'Who gets 150 of your points? 🤝', poorest);
       const amt = 150;
@@ -2543,38 +2546,38 @@ async function applyPrize(p, s, depth) {
       award(t, amt); Sound.sfx('cash');
       res(false, `You gave ${amt} to ${t.name}`);
       view(t, 'result', { ok: true, points: amt, text: `${p.name} gave you ${amt} points!`, sub: 'How kind!' });
-      await say(`How kind! ${t.name}! That gift is for you!`); break;
+      await say(`How kind! ${p.name} gives ${amt} points to ${t.name}!`); break;
     }
     case 'steal': {
       const top = leader();
-      if (!top || top.score <= p.score) { Sound.sfx('cash'); award(p, 150); res(true, '+150'); await say(`${p.name}! Nobody to steal from, so take 150 points from the bank!`); break; }
+      if (!top || top.score <= p.score) { Sound.sfx('cash'); award(p, 150); res(true, '+150'); await say(`Nobody to steal from, so ${p.name} takes 150 points from the bank!`); break; }
       Sound.sfx('zap');
       const lost = -award(top, -150);
       award(p, 150); res(true, 'Stolen!');
       view(top, 'result', { ok: false, points: -lost, text: lost ? `${p.name} stole from you!` : 'Your shield blocked the theft!', sub: '' });
-      await say(lost ? `${p.name}! Sneaky! You steal 150 points from… ${top.name}!` : `${p.name}! You tried to steal, but a shield blocks it! You still get 150 from the bank.`); break;
+      await say(lost ? `Sneaky! ${p.name} steals 150 points from ${top.name}!` : `${p.name} tries to steal from ${top.name}, but the shield blocks it! ${p.name} still gets 150 from the bank.`); break;
     }
     case 'swap': {
       const above = others.filter(o => o.score > p.score).sort((a, b) => a.score - b.score)[0];
       if (!above) { Sound.sfx('cash'); award(p, 100); res(true, '+100'); await say(`Nobody above you to swap with! Have 100 points instead.`); break; }
       Sound.sfx('whoosh'); Sound.sfx('zap');
-      if (useShield(above)) { award(p, 100); res(true, 'Blocked! +100'); await say(`${p.name}! You tried to swap, but a shield blocks it! Have 100 points instead.`); break; }
+      if (useShield(above)) { award(p, 100); res(true, 'Blocked! +100'); await say(`${p.name} tries to swap with ${above.name}, but the shield blocks it! Have 100 points instead.`); break; }
       const a = p.score, b = above.score;
       p.score = b; above.score = a; countUp(p); countUp(above); sendMe(p); sendMe(above);
       floatChip(p, '🔄 SWAP!', 'info'); floatChip(above, '🔄 SWAP!', 'info');
       res(true, 'Scores swapped!');
       view(above, 'result', { ok: false, points: 0, text: `${p.name} swapped scores with you!`, sub: '' });
-      await say(`Swap! ${p.name}${I18N.and}${above.name}! You trade scores!`); break;
+      await say(`Swap! ${p.name} and ${above.name} trade scores!`); break;
     }
     case 'freeze': {
       if (!others.length) { Sound.sfx('cash'); award(p, 100); res(true, '+100'); await say('Nobody to freeze! Have 100 points instead.'); break; }
-      await say(`${p.name}! Who do you want to freeze? Pick on your phone!`);
+      await say(`${p.name}, who do you want to freeze? Pick on your phone!`);
       const t = await choosePlayer(p, others, 'Who do you want to freeze? ❄️', leader());
-      if (useShield(t)) { res(true, 'Blocked!'); await say(`${t.name}! Your shield blocks the freeze!`); break; }
+      if (useShield(t)) { res(true, 'Blocked!'); await say(`${t.name}'s shield blocks the freeze!`); break; }
       t.flags.frozen = true; updateChip(t); sendMe(t);
       Sound.sfx('freeze'); res(true, `${t.name} is frozen!`);
       view(t, 'watch', { icon: '❄️', title: 'You have been FROZEN!', text: `${p.name} froze you. You'll miss the next question!` });
-      await say(`Brrr! ${t.name}! You're frozen, and you miss the next question!`); break;
+      await say(`Brrr! ${t.name} is frozen and will miss the next question!`); break;
     }
   }
 }
@@ -2672,7 +2675,6 @@ bootScreen();
 // just changed language in Settings: go straight back there
 try { if (sessionStorage.getItem('qnl_reopen')) { sessionStorage.removeItem('qnl_reopen'); goLobby(); settingsScreen(); } } catch (e) { console.error(e); }
 window.addEventListener('beforeunload', () => Voice.stop());
-Voice.keep();   // this screen keeps a copy of the host's recordings
 // expose for debugging in a desktop browser
 window.QNL = { G, S, players, startGame, abortGame };
 

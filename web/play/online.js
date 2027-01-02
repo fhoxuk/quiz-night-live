@@ -182,7 +182,7 @@ const PlayOnline = (() => {
   let loading = null, lastMusic = null, baseVols = [0.6, 0.8];
   function loadAudio() {
     if (window.Sound) return Promise.resolve();
-    if (!loading) loading = ['/tv/audio.js', '/shared/spoken.js', '/tv/voice.js'].reduce((p, src) => p.then(() => new Promise(res => {
+    if (!loading) loading = ['/tv/audio.js', '/tv/voice.js'].reduce((p, src) => p.then(() => new Promise(res => {
       const s = document.createElement('script'); s.src = src; s.onload = s.onerror = res; document.head.appendChild(s);
     })), Promise.resolve()).then(() => {
       // audio.js / voice.js declare Sound and Voice as globals; expose them for this file
