@@ -1,491 +1,63 @@
-welcome
-hello
-it's
-hooray
-zero
-zilch
-yes?
-uh oh
-gotcha
-ready?
-bang
-hello?
-ouch
-phew
-a fsh
-ready
-wrong
-go
-ooh
-brrr
-b
-c
-sport
-panda
-tiger
-turtle
-snake
-mouse
-lion
-pizza
-museum
-orbit
-rugby
-tennis
-mirror
-ghost
-ninja
-wizard
-baa
-jam
-2
-8
-hippo
-calf
-foal
-owl
-frog
-fish
-chick
-grey
-spring
-ice
-steam
-sand
-juice
-apple
-white
-eggs
-rice
-salad
-22
-7
-9
-14
-20
-21
-10
-dog
-hans
-jerry
-harp
-cup
-sun
-frogs
-dove
-crow
-roots
-heart
-brain
-venus
-paris
-rome
-spain
-robes
-capes
-woody
-buzz
-rex
-jessie
-moana
-daisy
-simba
-scar
-nala
-usa
-25
-100
-mice
-plants
-meat
-helium
-wind
-venice
-egypt
-canada
-asia
-squash
-63
-table
-a pack
-bat
-joey
-kit
-cub
-porto
-osaka
-seoul
-seine
-china
-sony
-11
-love
-nil
-88
-64
-48
-144
-132
-euro
-please
-3.14
-3.41
-3.12
-1
-106
-306
-156
 au
-gd
-liver
-uranus
-sydney
-1945
-1939
-troy
-1972
-1981
-drums
-sweden
-42 km
-26 km
-bogey
-cumin
-peanut
-walnut
-ponzu
-1024
-2048
-13
-27
-81
-yuan
-1989
-1991
-1979
-mongol
-1492
-1498
-1512
-1066
-na
-so
-ohm
-watt
-kepler
-io
-peru
-oslo
-wings
-bach
-allen
-147
-155
-pilot
-36
-nebula
-240
-nokia
-risk
-bravo
-boston
-snail
-nuts
-llama
-pigeon
-robin
-buck
-oak
-ash
-elm
-koala
-lemur
-king
-emu
-nose
-ears
-eyes
-wood
-glass
-186
-weight
-speed
-p
-110°c
-80°c
-sailor
-snow
-africa
-elbe
-robots
-mary i
-anne
-dallas
-nemo
-ariel
-wolf
-zurg
-max
-dark
-cello
-anna
-prince
-u2
-opera
-verdi
-silver
-darts
-a disc
-blank
-200
-kiwi
-wheat
-pepper
-filo
-l
-warm
-wet
-star
-full
-half
-tiny
-angry
-near
-small
-stolen
-t
-swum
-42
-49
-72
-40
-0.25
-0.14
-2.5
-v
-dots
-luigi
-toad
-sword
-bow
-ganon
-tails
-shadow
-emoji
-pixel
-spies
-chrome
-excel
-epona
-halo
-palm
-boo
-sloth
-stag
-a pip
-q
-a cat
-lizard
-teeth
-twirl
-russia
-urine
-dead
-asleep
-frozen
-cars
-up
-luca
-sinbad
-mulan
-rio
-soul
-hop
-rango
-jaws
-eragon
-joker
-tron
-@ali
-@amy
-@archie
-@arjun
-@ava
-@beth
-@bob
-@carl
-@chloe
-@dad
-@daddy
-@dave
-@ellis
-@emily
-@emma
-@esme
-@felix
-@finley
-@helen
-@holly
-@isla
-@issy
-@jack
-@jacob
-@joe
-@john
-@joshua
-@jude
-@kai
-@kevin
-@kim
-@layla
-@leo
-@linda
-@liz
-@luca
-@lucy
-@luna
-@mary
-@maya
-@mummy
-@neil
-@nick
-@nico
-@noah
-@nora
-@oscar
-@poppy
-@rachel
-@ray
-@rory
-@roy
-@ruby
-@ryan
-@sam
-@simon
-@susan
-@ted
-@theo
-@tina
-@tom
-@tommy
-@violet
-po
-george v
 won
-france
-choux
-koopa
+nil
 @albie
-eagle
 @elsie
-roald dahl
-nuuk
-flour
+po
 oboe
-pt
 fawkes
-a bow
-fawn
 @jo
-childes
-ostrich
-auld lang syne
-eevee
-franc
-argon
+@issy
+weight
+watt
+gd
+@neil
+@theo
+choux
+@ellis
+seine
 @dan
-@max
 @maddie
-tiktok
-@ian
-@mia
-oldest film to newest
 @ivy
 @mum
 pup
-@pam
-ant
-bhutan
-cygnet
-@ben
+bat
+ohm
+swum
 wizzle pear
-pluck it
 a pinkie
-antonym
-@stephen
 a dottle
+childes
 beauxbatons
-java joe's
-@toby
-beetroot
-@omar
-@tony
-lamb
-corleone
-dune
-@aria
-snes
-yankee doodle
 @skye
 hamm
+calf
+halo
+sand
+mice
+foal
 neccesary
-shark tale
-herbivore
-tardigrade water bear
 @louie
-puppy
 @karen
-@alfie
 beech
 snozzberry
-a moon
-pigwidgeon
-put these events in order oldest first
-matcha
+franc
+llama
+ponzu
 knight
-@claire
-blibberfruit
-gentoo
-hippopotomonstrosesquippedaliophobia
-@nicola
-eaglet
-how many sides does a dodecagon have?
-memorise these
-little toe bone
+u2
 stirrup stapes
-a tittle
-it's opel
-@grandad
-ringgit
 postmen
-diurnal
-mousies
+hippopotomonstrosesquippedaliophobia
 félicette the cat
-@victoria
 molluscs
-ooh wrong
-morning mood grieg
-a tractor
 chocolat
 necesary
-great byte
 squigglet
 ugli fruit
-markus notch persson
-the can-can offenbach
 golda meir
 what is the name of the coffee shop in friends?
-tick tock that's the lot
-in golf what is one under par called?
-enid blyton
 neccessary
-which band sang hey jude?
-swiss franc
-hmm i think the question was too hard
-answer fast to race ahead
-in tennis what is a score of zero called?
-satoru iwata
 you take the chequered flag
-it's a umbrella
-a
-k
+ag
+na
