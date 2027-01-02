@@ -219,21 +219,25 @@ const Voice = (() => {
     });
   }
 
+  let turn = Promise.resolve();   // one line at a time: when several people join at once, each is welcomed in turn
   function say(text, opts = {}) {
     text = clean(text);
     if (!enabled || !text) return new Promise(r => setTimeout(r, (opts.silentMs != null ? opts.silentMs : Math.min(2600, 500 + text.length * 25)) / (window.QNL_SPEED || 1)));
     const id = 'v' + (++seq);
     if (hasSound()) Sound.duck(true);
+    const before = turn; let next; turn = new Promise(r => { next = r; });
     return new Promise(resolve => {
       const finish = () => {
         if (!pending.has(id)) return;
         pending.delete(id);
         if (!pending.size && hasSound()) Sound.duck(false);
-        resolve();
+        next(); resolve();
       };
       pending.set(id, finish);
       const alive = () => pending.has(id);
       (async () => {
+        if (!opts.device) await before;
+        if (!alive()) return;
         if (opts.device || !(await Rec.host())) { if (alive() && !mute()) await speakTts(text, opts); return; }
         // nothing recorded, or it came too late: the caption stays long enough to be read
         if (alive() && !(await Rec.play(text, alive)) && alive()) await new Promise(r => setTimeout(r, Math.min(2600, 500 + text.length * 25)));

@@ -709,6 +709,7 @@ const COUNTERS = 'https://github.com/fhoxuk/quiz-night-live/releases/download/co
 async function startGame() {
   if (G.phase !== 'lobby') return;
   if (!players.length) { toast('Join on your phone first! Scan the QR code.'); Sound.sfx('wrong'); return; }
+  Voice.stop();   // the show does not wait for the last welcomes
   G.phase = 'game'; G.abort = null; G.usedNow = new Set(); G.plan = buildPlan(); G.segIdx = -1; G.lastOrder = null; G.lastLeader = null;
   players.forEach(p => { p.score = 0; p.shown = 0; p.flags = {}; p.view = null; });
   renderScorebar();

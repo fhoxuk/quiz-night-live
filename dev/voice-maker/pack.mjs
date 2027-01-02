@@ -2,9 +2,9 @@
 // out/<lang>/index.json, out/<lang>/p<n>-<hash>.bin (about 1 MB each) and out/<lang>/c/<id>.mp3 (for phones that only need a few)
 import { readFileSync, writeFileSync, mkdirSync, readdirSync, copyFileSync, rmSync, existsSync } from 'node:fs'; import { createHash } from 'node:crypto'; import { join } from 'node:path';
 const [, , src, out] = process.argv, here = f => new URL(f, import.meta.url), files = new Map(), best = new Map();
-for (const d of readdirSync(src).sort()) {   // later folders (redone lines) win only when they are better
+for (const d of readdirSync(src).sort()) {   // later folders (redone lines) win unless they are worse
   const rep = readdirSync(join(src, d)).find(f => /^report-.*json$/.test(f)); if (!rep) continue;
-  for (const r of JSON.parse(readFileSync(join(src, d, rep), 'utf8'))) { const f = join(src, d, r.id + '.mp3'); if (r.score < 9 && existsSync(f) && !(best.get(r.id) <= r.score)) { best.set(r.id, r.score); files.set(r.id, f); } }
+  for (const r of JSON.parse(readFileSync(join(src, d, rep), 'utf8'))) { const f = join(src, d, r.id + '.mp3'); if (r.score < 9 && existsSync(f) && !(best.get(r.id) < r.score)) { best.set(r.id, r.score); files.set(r.id, f); } }
 }
 const L = Object.fromEntries(['en', 'pt'].map(l => [l, JSON.parse(readFileSync(here(`lines-${l}.json`), 'utf8'))]));
 const names = [...L.en, ...L.pt].filter(x => x.g === 'name'), bad = existsSync(here('leave-out.txt')) ? new Set(readFileSync(here('leave-out.txt'), 'utf8').split(/\s+/)) : new Set();

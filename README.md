@@ -4,11 +4,11 @@ A TV game show for 1-6 players. The **Google TV app** is the host screen and the
 
 ## Languages
 
-The game speaks English and Portuguese (Portugal). Change it on the TV screen in **Settings → Language**; the phones follow by themselves. Portuguese has its own questions (`web/shared/questions-pt.js`), host lines (`web/tv/host-pt.js`) and screen text (`web/shared/pt-text.js`, one `English => Português` per line). Text missing from that list stays in English. The Portuguese host uses the device's own pt-PT voice: Duarte or Raquel (natural, needs internet) in Edge, Google's HD voices on the TV (app 1.2 or newer).
+The game speaks English and Portuguese (Portugal). Change it on the TV screen in **Settings → Language**; the phones follow by themselves. Portuguese has its own questions (`web/shared/questions-pt.js`), host lines (`web/tv/host-pt.js`) and screen text (`web/shared/pt-text.js`, one `English => Português` per line). Text missing from that list stays in English. The same recorded host reads both languages.
 
 ## Which TVs it works on
 
-`QuizNightLive.apk` (version 1.0, about 1 MB) works on any Android TV, Google TV or Fire TV running **Android 5.0 or newer**, on any processor, over Wi-Fi or Ethernet. It also runs on Android tablets. For the best results keep **Android System WebView** up to date (it updates through the Play Store), and for the host voice the TV needs a text-to-speech engine (Google TTS is built into Android TV and Google TV).
+`QuizNightLive.apk` (about 15 MB) works on any Android TV, Google TV or Fire TV running **Android 5.0 or newer**, on any processor, over Wi-Fi or Ethernet. It also runs on Android tablets. For the best results keep **Android System WebView** up to date (it updates through the Play Store).
 
 ## Install on your Google TV
 
@@ -112,7 +112,7 @@ This produces `QuizNightLive.apk` in this folder (it needs JDK 17 and the Androi
 The host is one recorded voice in both languages, made once with [Chatterbox](https://github.com/resemble-ai/chatterbox) (Resemble AI, MIT licence). No service, key or monthly limit is involved.
 
 - Every recording is a whole sentence, an answer or a first name. `web/shared/spoken.js` cuts a line into recordings, so **names, answers and scores must be sentences of their own** in `host.js`, `host-pt.js` and the `say()` calls ("Sofia! You take the lead!").
-- The recordings are not in the app or in this repository. They are in the `voice` release (`voice.zip`), and `.github/workflows/pages.yml` puts them on the game's Pages site. Each screen copies its own language once (about 15 MB) and then needs no internet for them.
+- The recordings are not in the app or in this repository. They are in the `voice` release (`voice.zip`), and `.github/workflows/pages.yml` puts them on the game's Pages site. Each screen copies its own language once (about 30 MB) and then needs no internet for them.
 - A name or line with no recording is shown but not spoken. The device's own voice (**Settings → Backup voice**) reads only when there are no recordings at all, for example with no internet the first time.
 
 **After adding questions, lines or names**, record the new ones: see [dev/voice-maker/README.md](dev/voice-maker/README.md).
@@ -141,7 +141,7 @@ On the web the TV page has a **☰ Menu** button (top corner): in a game it paus
 
 It works on phones (upright or sideways), iPads and tablets, and laptops/PCs in Chrome, Safari, Edge and Firefox. The buzzer page lays itself out for each screen (side by side with the TV picture on wide screens), and the TV page scales the show to any screen, has a ⛶ full-screen button (not on iPhone, which doesn't allow it), and asks phones held upright to turn sideways.
 
-The site's home page shows the big logo and two choices, **🏠 Local** and **🌍 Online**. Each one then offers **📺 Host a game** (Online: **Create a room**), which turns that screen into the TV, or **📱 Join a game** (Online: **Join a room**), which asks for the code. Online also lists the open public games. Invite links and QR codes skip the home page and join straight away. The host voice uses the browser's own speech voices (in Chrome on Windows: Microsoft George/Hazel/Susan, or the Google voices).
+The site's home page shows the big logo and two choices, **🏠 Local** and **🌍 Online**. Each one then offers **📺 Host a game** (Online: **Create a room**), which turns that screen into the TV, or **📱 Join a game** (Online: **Join a room**), which asks for the code. Online also lists the open public games. Invite links and QR codes skip the home page and join straight away.
 
 **Try it on this PC:**
 ```
