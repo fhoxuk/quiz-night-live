@@ -6,9 +6,10 @@
    First names are in `names.txt`.
 2. Push this folder to the branch `record-voice`. GitHub's free machines record (`record.py`), listen back with speech
    recognition and repeat bad takes. `job.json` says how many machines per language and the options:
-   `--sample 9` makes a small trial, `--only redo.txt` records only the keys in that file (one per line).
+   `--sample 9` makes a small trial, `--only redo-LANG.txt` records only the keys in `redo-en.txt` and `redo-pt.txt` (one per line); add
+   `--ear large-v3-turbo --tries 14 --seed 900007` for difficult short words.
 3. Download the results (`gh run download <run> -D takes/<name>`), pack them with
-   `node dev/voice-maker/pack.mjs <folder with all clips-* folders> <output folder>`, zip the output as `voice.zip`
+   `node dev/voice-maker/pack.mjs <folder with all clips-* folders> <output folder> <earlier voice.zip, unpacked>`, zip the output as `voice.zip`
    (with `en/` and `pt/` at the top) and upload it: `gh release upload voice voice.zip --clobber`.
 4. Run the "Publish game files" workflow. Screens notice the change by the packs' names and fetch only what changed.
 
