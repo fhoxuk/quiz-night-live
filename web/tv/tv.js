@@ -642,7 +642,7 @@ const PLANS = {
 };
 const INFO = {
   warmup: { title: 'Warm-Up', icon: '🔥', music: 'think', rules: 'Everyone answers on their phone. Faster answers score more.' },
-  quiz: { title: 'The Big Quiz', icon: '💡', music: 'think', rules: 'Everyone answers on their phone. Faster answers score more.' },
+  quiz: { title: 'The Big Quiz', icon: '💡', music: 'think' },
   closest: { title: 'Closest Wins', icon: '🎯', music: 'think', rules: 'Type a number on your phone. The closest wins 300 points.' },
   emoji: { title: 'Emoji Riddles', icon: '🤔', music: 'menu', rules: 'Work out what the emojis mean.' },
   hotseat: { title: 'The Hot Seat', icon: '💺', music: 'tension', rules: 'One at a time, climb the ladder. Walk away with your points, or risk them for more.' },
@@ -936,7 +936,7 @@ async function suspense() {
 async function revealEveryone(q, answers, total, base, speed) {
   // everyone answered: no drumroll, straight to the answer (slow games keep the build-up)
   const allIn = players.filter(p => !isFrozen(p) && p.connected).every(p => answers.has(p));
-  if (!allIn || S.speed === 'slow') await suspense();
+  if (!allIn || S.speed === 'slow') await suspense(); else await sleep(isFast() ? 200 : 400);   // the last answer's hit lands before the verdict
   markCorrect(q);
   showPickers(answers);
   const right = [], wrong = [];
@@ -2423,7 +2423,7 @@ async function applyPrize(p, s, depth) {
       const lost = award(t, -200);
       res(true, lost ? `${t.name} loses 200!` : 'Blocked by a shield!');
       view(t, 'result', { ok: false, points: lost, text: lost ? `${p.name} punished you!` : 'Your shield blocked the punishment!', sub: '' });
-      await say(lost ? `${p.name} takes 200 points from ${t.name}!` : `${p.name} punishes ${t.name}… but the shield blocks it!`); break;
+      await say(lost ? `${t.name} loses 200 points.` : `${p.name} punishes ${t.name}… but the shield blocks it!`); break;
     }
     case 'donate': {
       if (!others.length) { Sound.sfx('cash'); award(p, 100); res(true, '+100'); await say('Nobody to donate to! Keep 100 points instead.'); break; }

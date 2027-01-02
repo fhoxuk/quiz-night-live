@@ -853,7 +853,6 @@ Who loses 200 points? => Quem perde 200 pontos?
 Blocked by a shield! => Bloqueado por um escudo!
 {name} punished you! => {name} castigou-te!
 Your shield blocked the punishment! => O teu escudo bloqueou o castigo!
-{name} takes {n} points from {old}! => {name} tira {n} pontos a {old}!
 {name} punishes {old}… but the shield blocks it! => {name} castiga {old}… mas o escudo bloqueia!
 Nobody to donate to! Keep 100 points instead. => Não há ninguém a quem doar! Fica com 100 pontos.
 {name}, who gets 150 of your points? => {name}, quem recebe 150 dos teus pontos?
