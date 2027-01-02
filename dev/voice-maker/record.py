@@ -4,17 +4,17 @@ Needs: the Chatterbox space code on PYTHONPATH, the reference voice, ffmpeg. See
 import argparse, json, os, re, subprocess, sys, time, io
 import numpy as np, torch, soundfile as sf, librosa
 from saytext import say, bare
-a = argparse.ArgumentParser(); [a.add_argument(f'--{k}', type=t, default=d) for k, t, d in (('lang', str, 'en'), ('shard', int, 0), ('of', int, 1), ('out', str, 'clips'), ('sample', int, 0), ('minutes', float, 330), ('voice', str, 'ref.wav'), ('tries', int, 4), ('only', str, ''))]
+a = argparse.ArgumentParser(); [a.add_argument(f'--{k}', type=t, default=d) for k, t, d in (('lang', str, 'en'), ('shard', int, 0), ('of', int, 1), ('out', str, 'clips'), ('sample', int, 0), ('minutes', float, 330), ('voice', str, 'ref.wav'), ('tries', int, 4), ('only', str, ''), ('ear', str, 'small'), ('seed', int, 7))]
 a = a.parse_args(); here = os.path.dirname(os.path.abspath(__file__)); os.makedirs(a.out, exist_ok=True)
 L = json.load(open(f'{here}/lines-{a.lang}.json', encoding='utf8'))
-if a.only: want = set(open(a.only, encoding='utf8').read().split('\n')); L = [x for x in L if x['k'] in want]
+if a.only: want = set(open(os.path.join(here, a.only.replace('LANG', a.lang)), encoding='utf8').read().split('\n')); L = [x for x in L if x['k'] in want]
 if a.sample:   # a fair mix: script, questions, names, and the hard ones (single letters and numbers)
     pick = lambda g, n: [x for i, x in enumerate([x for x in L if g(x)]) if i % max(1, len([x for x in L if g(x)]) // n) == 1][:n]
     L = pick(lambda x: x['g'] == 'host', a.sample) + pick(lambda x: x['g'] == 'q' and len(x['t']) > 14, a.sample) + pick(lambda x: x['g'] == 'q' and len(x['t']) <= 8, a.sample) + pick(lambda x: x['g'] == 'name', a.sample) + [x for x in L if x['t'] in ('A.', 'B.', 'C.', 'D.')]
 L = sorted(L, key=lambda x: (-len(x['t']), x['k']))[a.shard::a.of]   # every machine gets the same share of long and short lines
 t0 = time.time(); torch.set_num_threads(os.cpu_count())
 from faster_whisper import WhisperModel
-ear = WhisperModel('small', device='cpu', compute_type='int8', cpu_threads=os.cpu_count())
+ear = WhisperModel(a.ear, device='cpu', compute_type='int8', cpu_threads=os.cpu_count())
 load = torch.load; torch.load = lambda *x, **k: load(*x, **{'map_location': 'cpu', **k})   # the English model was saved on a graphics card
 from chatterbox.tts import ChatterboxTTS
 m = ChatterboxTTS.from_pretrained('cpu'); m.prepare_conditionals(a.voice, exaggeration=0.7)
@@ -54,7 +54,7 @@ for x in L:
     text = say(x['t'], a.lang); want = bare(x['t'], a.lang); short = len(want) <= 12; best = None; t1 = time.time()
     limit[0] = int(40 + len(text) * 25 / 9); secs = len(text) / 14
     for k in range(a.tries + (2 if short else 0)):
-        torch.manual_seed(7 + k * 101)
+        torch.manual_seed(a.seed + k * 101)
         arg = dict(exaggeration=.7 if k < 2 else .5, cfg_weight=.4 if k < 2 else .5, temperature=.8 if k < 2 else .65)
         if a.lang == 'pt': arg['language_id'] = 'pt'
         try: w = m.generate(text, **arg).squeeze(0).numpy()
@@ -65,7 +65,7 @@ for x in L:
         odd = max(0, d - (secs * 1.9 + .9)) + max(0, secs * .45 - d) * 3 + max(0, gap - .9)   # too long, too short, or a hole in it
         score = err + odd * .5
         if best is None or score < best[0]: best = (score, err, d, h, w, k)
-        if score < (.34 if x['g'] == 'name' else .08 if not short else .01): break
+        if score < (.34 if x['g'] == 'name' and not a.only else .08 if not short else .01): break
     if best is None: report.append({'k': x['k'], 't': x['t'], 'say': text, 'score': 9}); continue
     b = io.BytesIO(); sf.write(b, best[4], m.sr, format='WAV'); subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', '-', '-ac', '1', '-ar', '24000', '-c:a', 'libmp3lame', '-b:a', '40k', '-write_xing', '0', '-id3v2_version', '0', f], input=b.getvalue(), check=True)
     report.append({'k': x['k'], 't': x['t'], 'g': x['g'], 'say': text, 'heard': best[3], 'score': round(best[0], 3), 'err': round(best[1], 3), 'sec': round(best[2], 2), 'take': best[5], 'id': x['id']}); done += 1
