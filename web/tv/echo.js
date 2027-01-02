@@ -41,7 +41,7 @@ async function roundEcho() {
     hub('👀', 'Watch'); clearStatus();
     players.forEach(p => paint(p, 0));
     players.forEach(p => hearts.get(p) ? view(p, 'echo', { r: rid, state: 'watch', n }) : view(p, 'watch', { icon: '💔', title: 'Out of hearts!', text: 'Watch the others. Who will last the longest?' }));
-    if (round === 1) await say('Watch the colours, and remember the order!'); else await realWait(500);
+    if (round === 1) await say('Watch the colours!'); else await realWait(500);
     const on = Math.max(210, (lvl <= 1 ? 620 : 520) - round * 45), off = Math.max(90, 190 - round * 15);
     for (const k of seq) { await light(k, on); await realWait(off); }
 
@@ -86,7 +86,7 @@ async function roundEcho() {
     const got = award(champ, 100); setStatus(champ, 'ok', '🏆');
     players.forEach(p => view(p, 'result', { ok: p === champ, points: p === champ ? got : 0, text: p === champ ? 'Memory champion!' : `Your best: ${best.get(p)} colours`, sub: p === champ ? `${top} colours in a row!` : '' }));
     card(champ).classList.add('champ'); hub('🏆', champ.name); Sound.sfx('correct');
-    await say(`${champ.name} remembered ${top} colours in a row! What a memory!`);
-  } else { Sound.sfx('sadTrombone'); await say('Nobody got them all! Brains a bit scrambled tonight?'); }
+    await say(`${champ.name} remembered ${top} colours in a row!`);
+  } else { Sound.sfx('sadTrombone'); await say('Nobody got them all!'); }
   await rest(1200); clearStatus();
 }

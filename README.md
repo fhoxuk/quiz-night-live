@@ -36,10 +36,12 @@ The game speaks English and Portuguese (Portugal). Change it on the TV screen in
 
 ## Rounds
 
+A game is half quiz, half mini-games: every question round is followed by one mini-game, and one last question decides the final (`PLANS` in `web/tv/tv.js`).
+
 | Round | How it works |
 |---|---|
 | 🔥 Warm-Up | Everyone answers on their phone; faster correct answers score more |
-| 🔔 Buzzer Battle | First to buzz answers: +200 if right, −100 if wrong, and the others can steal |
+| 💡 The Big Quiz | Multiple-choice questions for everyone, two or more rounds in every longer game; faster correct answers score more |
 | 👀 Quick Count | A grid of emojis flashes up; count them before they disappear |
 | 🎯 Closest Wins | Type a number; closest wins 300, an exact answer earns a bonus |
 | 💺 The Hot Seat | One player at a time climbs a points ladder. Walk away with your points or risk it all for the next rung (no lifelines; `HOTSEAT_LIFELINES` in `tv.js` brings them back) |
@@ -76,7 +78,7 @@ The game speaks English and Portuguese (Portugal). Change it on the TV screen in
 | 🃏 Higher or Lower | Will the next card be higher or lower? Streaks earn bonuses |
 | ⚡ Quick Draw, 👀 Quick Count | Reflexes and counting, as before |
 
-🎡 **Spin the Wheel**: after each pair of mini-games, the player in last place hits the big SPIN button on their phone. Prizes: +100, +250, 💎 Jackpot +500, 🔥 Double points next round, 🛡️ Shield, ❄️ Freeze a rival, 🦹 Steal 150 from the leader, 🔄 Swap scores with the player above, 🎉 Party (everyone +50), 👿 Punish (pick someone to lose 200), 🤝 Donate (give 150 to someone), −100, −250 and 💀 BANKRUPT.
+🎡 **Spin the Wheel**: after every two question rounds and two mini-games, the player in last place hits the big SPIN button on their phone. Prizes: +100, +250, 💎 Jackpot +500, 🔥 Double points next round, 🛡️ Shield, ❄️ Freeze a rival, 🦹 Steal 150 from the leader, 🔄 Swap scores with the player above, 🎉 Party (everyone +50), 👿 Punish (pick someone to lose 200), 🤝 Donate (give 150 to someone), −100, −250 and 💀 BANKRUPT.
 
 ## Settings (⚙ on the TV)
 
@@ -118,6 +120,8 @@ The host uses the device's own voice, one for the whole game, so names, scores a
 | Chrome on Windows | Google UK English | none: captions only, and the lobby suggests Edge |
 
 **Settings → Choose the voice** lists the others. Portuguese is never read by a Brazilian voice: without one from Portugal the captions do the talking.
+
+He always speaks at his normal speed and pitch (changing either makes a natural voice sound robotic), and says little: names, results and what to do. Rules are read out only the first time a round is played.
 
 Loudness is set in `web/tv/audio.js` (`MUSIC`, `SFX` and `duck`): music and effects stay below the voice, and dip further while the host speaks.
 

@@ -69,7 +69,7 @@ async function roundGrandPrix() {
     const to = Math.max(0, Math.min(2, s.lane + (m.d > 0 ? 1 : -1)));
     if (to !== s.lane) { s.lane = to; steer(s); }
   };
-  await say('Steer with the arrows on your phone. Dodge everything! Turbo strips make you fly!');
+  await say('Start your engines!');
   await countdown($('#gmsg'));
   $('#gmsg').textContent = 'GO!'; Sound.sfx('go');
   players.forEach(p => view(p, 'gp', { r: rid, state: 'go' }));
@@ -122,6 +122,6 @@ async function roundGrandPrix() {
     view(p, 'result', { ok: k < Math.ceil(ranked.length / 2), points: got[k] + s.won, text: k === 0 ? 'You won the race!' : `${ordinal(k + 1)} place`, sub: s.crashes ? `Coins: ${s.coins} · Crashes: ${s.crashes}` : `Coins: ${s.coins} · no crashes!` });
   });
   $('#gmsg').textContent = `🏁 ${ranked[0].name} wins!`;
-  await say(`${ranked[0].name} takes the chequered flag!${ranked[1] ? ` ${ranked[1].name} is second.` : ''}`);
+  await say(`${ranked[0].name} takes the chequered flag!`);
   await rest(1200); clearStatus();
 }

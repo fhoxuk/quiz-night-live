@@ -42,7 +42,7 @@ async function roundTurbo(rounds) {
     };
     place();
     players.forEach(p => view(p, 'turbo', { r: rid, state: 'ready' }));
-    await say(r === 0 ? 'Start your engines! Watch the gauge on your phone, and tap BOOST when the marker is in the green. Perfect timing means a big burst of speed!' : 'Back on the grid! Same rules. Time your boosts!');
+    await say(r === 0 ? 'Start your engines!' : 'Back on the grid!');
     await countdown($('#tmsg'));
     $('#tmsg').textContent = 'GO!'; Sound.sfx('go');
     players.forEach(p => view(p, 'turbo', { r: rid, state: 'go' }));
@@ -88,7 +88,7 @@ async function roundTurbo(rounds) {
     });
     Sound.sfx('correct');
     $('#tmsg').textContent = `🏁 ${ranked[0].name} wins!`;
-    await say(`${ranked[0].name} takes the chequered flag!${ranked[1] ? ` ${ranked[1].name} is second.` : ''}`);
+    await say(`${ranked[0].name} takes the chequered flag!`);
     await rest(1500); clearStatus();
   }
 }

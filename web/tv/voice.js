@@ -4,7 +4,7 @@
 // say() returns a promise that resolves when done.
 const Voice = (() => {
   const pending = new Map(), parts = new Map();
-  let seq = 0, enabled = true, browserVoice = null, rate = 1.0, pitch = 1.0;
+  let seq = 0, enabled = true, browserVoice = null;
   const hasNative = () => typeof window.Native !== 'undefined' && Native.speak;
   const hasSound = () => typeof Sound !== 'undefined';   // not window.Sound: audio.js declares it with const, which is not a property of window
 
@@ -49,69 +49,29 @@ const Voice = (() => {
   const clean = t => String(t).replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}\u{200D}]/gu, '').replace(/\s+/g, ' ').trim();
 
   // ------------------------------------------------------------------------------------------ the TV's own voice
-  // Expressive delivery: each sentence gets its own speed and pitch so the host sounds excited rather than flat.
-  // Kept small: a voice pushed far from its own speed and pitch gets hard to understand.
-  const BASE_PITCH = 1.02;
-  function sentences(text) {
-    const out = [], re = /([.!?…]+["')]*)\s+/g; let last = 0, m;
-    while ((m = re.exec(text))) {
-      if (m[1] === '.' && /\b(Mr|Mrs|Ms|Dr|St|Mt|vs|No|etc|D)$/i.test(text.slice(last, m.index))) continue;
-      out.push(text.slice(last, m.index + m[1].length)); last = re.lastIndex;
-    }
-    if (last < text.length) out.push(text.slice(last));
-    return out;
-  }
-  function phrases(text) {
-    const parts = sentences(text);
-    const out = [];
-    parts.forEach(p => {
-      p = p.trim(); if (!p) return;
-      // glue tiny fragments ("Oh." "Wow") onto the next phrase only if they aren't exclamations
-      if (out.length && out[out.length - 1].length < 4 && !/!$/.test(out[out.length - 1])) out[out.length - 1] += ' ' + p;
-      else out.push(p);
-    });
-    return out.map(p => {
-      const words = p.split(/\s+/).length;
-      let r = 1, pi = 1;
-      if (/(\.\.\.|…)$/.test(p)) { r = 0.9; pi = 0.96; }               // drama: slow down, go low
-      else if (/!$/.test(p)) {
-        if (words <= 3) { r = 0.97; pi = 1.08; }                          // "Yes!" "Boom!": big and bright
-        else { r = 1.04; pi = 1.05; }                                    // hype: quicker and higher
-      } else if (/\?$/.test(p)) { r = 1; pi = 1.03; }                   // questions lift
-      return { text: p, rate: r, pitch: pi };
-    });
-  }
-  // speaks text with the TV voice; resolves when it is done (or after a safety timeout)
-  function speakTts(text, opts) {
-    const r = (opts.rate || 1) * rate, est = 900 + text.length * (isPT() ? 85 : 62) / r;
-    const id = 'p' + (++seq);
-    // Edge's natural voices already have good intonation: give them the whole line, as it is
-    const natural = !hasNative() && isNatural(browserVoice);
-    const ph = natural ? [{ text, rate: 1, pitch: 1 / BASE_PITCH }] : phrases(text);
+  // Every line goes to the voice whole, at its own normal speed and pitch: changing either makes a natural voice sound robotic.
+  // speaks text with the device's voice; resolves when it is done (or after a safety timeout)
+  function speakTts(text) {
+    const est = 900 + text.length * (isPT() ? 95 : 75), id = 'p' + (++seq);
     return new Promise(resolve => {
       const done = () => { if (parts.has(id)) { parts.delete(id); resolve(); } };
       parts.set(id, done);
       setTimeout(done, est + 4000);
       try {
-        ph.forEach((p, i) => {
-          const last = i === ph.length - 1, pid = last ? id : id + '.' + i;
-          const pr = r * p.rate, pp = (opts.pitch || pitch) * BASE_PITCH * p.pitch;
-          if (hasNative()) Native.speak(pid, p.text, pr, pp);
-          else if (window.speechSynthesis) {
-            const u = new SpeechSynthesisUtterance(p.text);
-            if (browserVoice) u.voice = browserVoice;
-            u.lang = browserVoice ? browserVoice.lang : isPT() ? 'pt-PT' : 'en-GB';
-            u.rate = pr; u.pitch = pp;
-            const online = browserVoice && !browserVoice.localService;
-            u.onend = () => { if (online) failed = 0; if (last) done(); };
-            u.onerror = e => {
-              if (/cancel|interrupt/.test(e.error)) { done(); return; }
-              if (online && ++failed >= 2) { offline = true; pickBrowserVoice(Voice._preferred); }
-              if (last) setTimeout(done, est * 0.5);
-            };
-            speechSynthesis.speak(u);
-          } else if (last) setTimeout(done, est);
-        });
+        if (hasNative()) Native.speak(id, text, 1, 1);
+        else if (window.speechSynthesis) {
+          const u = new SpeechSynthesisUtterance(text);
+          if (browserVoice) u.voice = browserVoice;
+          u.lang = browserVoice ? browserVoice.lang : isPT() ? 'pt-PT' : 'en-GB';
+          const online = browserVoice && !browserVoice.localService;
+          u.onend = () => { if (online) failed = 0; done(); };
+          u.onerror = e => {
+            if (/cancel|interrupt/.test(e.error)) { done(); return; }
+            if (online && ++failed >= 2) { offline = true; pickBrowserVoice(Voice._preferred); }
+            setTimeout(done, est * 0.5);
+          };
+          speechSynthesis.speak(u);
+        } else setTimeout(done, est);
       } catch (e) { done(); }
     });
   }
@@ -137,7 +97,7 @@ const Voice = (() => {
         if (!hasNative()) await loaded;
         if (!alive()) return;
         if (mute()) { if (hasSound()) Sound.duck(false); await new Promise(r => setTimeout(r, Math.min(2600, 500 + text.length * 25))); }   // the caption stays long enough to be read
-        else await speakTts(text, opts);
+        else await speakTts(text);
       })().then(finish, finish);
     });
   }
@@ -150,7 +110,6 @@ const Voice = (() => {
     say, stop, list, setVoice,
     _done(id) { const f = parts.get(id) || pending.get(id); if (f) f(); },
     set enabled(v) { enabled = v; if (!v) stop(); }, get enabled() { return enabled; },
-    set rate(v) { rate = +v || 1; }, get rate() { return rate; },
     /** '' when the voice is good; 'none' when this browser has no voice for the language; 'plain' when it only has a basic one. */
     get lack() { if (hasNative()) return ''; return !browserVoice ? 'none' : isNatural(browserVoice) ? '' : 'plain'; },
     get voiceName() { return hasNative() ? '' : browserVoice ? browserVoice.name : ''; },

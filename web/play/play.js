@@ -277,20 +277,6 @@ screens.vote = d => {
 };
 screens.locked = d => html(`<div class="center"><div class="big pop" style="font-size:110px;color:var(--gold)">${esc(d.letter)}</div><h1>${esc(d.text)}</h1><div class="muted">Answer locked in. Watch the TV.</div></div>`);
 
-screens.buzz = d => {
-  if (d.state === 'open') {
-    html(`<div class="buzzer"><button class="buzzbtn" id="bz">BUZZ!</button></div><div class="muted" style="text-align:center">Tap when you know the answer!</div>`);
-    let done = false;
-    tap($('#bz'), () => {
-      if (done) return; done = true;
-      send({ t: 'buzz' }); buzzSound(); vibe([60, 30, 60]);
-      const b = $('#bz'); b.classList.add('hit'); b.textContent = 'BUZZED!';
-    });
-  } else {
-    html(`<div class="buzzer"><button class="buzzbtn off" disabled>${d.who ? esc(d.who) + '<br>is answering' : 'Wait…'}</button></div>`);
-  }
-};
-
 screens.tf = d => {
   html(`${d.q ? `<div class="qsmall">${esc(d.q)}</div>` : ''}<div class="tfbtns"><button class="t" id="t">TRUE ✓</button><button class="f" id="f">FALSE ✗</button></div>`);
   let sent = false;
